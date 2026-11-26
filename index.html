@@ -1,0 +1,2718 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thí Nghiệm Ảo: Quy Trình Chọn Lọc Giống Cây Trồng</title>
+  <!-- Ảnh xem trước khi chia sẻ link GitHub Pages -->
+  <meta property="og:image" content="./giao-dien.webp" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts hỗ trợ tiếng Việt tròn trịa, thân thiện kiểu game nông trại -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --cream-top: #fffdf5;
+      --cream-bot: #f6e7c8;
+      --wood-light: #d7964d;
+      --wood-mid: #b26d2c;
+      --wood-dark: #7d4518;
+      --wood-stroke: #582e0d;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: 'Nunito', 'Quicksand', sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      background: #77c243;
+      color: #42240d;
+      min-height: 100vh;
+    }
+
+    /* ==================== THẺ GIAO DIỆN PHONG CÁCH GAME NÔNG TRẠI ==================== */
+    .cream-card {
+      background: linear-gradient(180deg, #fffdf5 0%, #f5e5c3 100%);
+      border: 3px solid #8a5122;
+      border-radius: 18px;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9), 0 4px 0 rgba(88, 46, 13, 0.72), 0 6px 14px rgba(0, 0, 0, 0.22);
+    }
+
+    .wood-plank {
+      background: linear-gradient(180deg, #cf8a42 0%, #a56124 55%, #8b4c18 100%);
+      border: 3px solid #582e0d;
+      border-radius: 16px;
+      box-shadow: inset 0 2px 0 rgba(255, 226, 179, 0.45), 0 5px 0 #4d270a, 0 8px 16px rgba(0, 0, 0, 0.28);
+      color: #fffdf5;
+    }
+
+    .wood-dock {
+      background: linear-gradient(180deg, #c6823d 0%, #9b5b22 100%);
+      border: 3.5px solid #5c300f;
+      border-radius: 22px;
+      box-shadow: inset 0 3px 0 rgba(255, 224, 173, 0.45), 0 6px 0 #4a250a, 0 10px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Nút công cụ thanh dưới kiểu thẻ kem bo tròn */
+    .tool-card {
+      background: linear-gradient(180deg, #fffdf7 0%, #f4e2bc 100%);
+      border: 2.5px solid #9c612d;
+      border-radius: 15px;
+      box-shadow: inset 0 2px 0 #ffffff, 0 3px 0 #7b481b;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+    .tool-card:hover:not(:disabled) {
+      transform: translateY(-3px);
+      filter: brightness(1.03);
+      box-shadow: inset 0 2px 0 #ffffff, 0 6px 0 #7b481b, 0 0 14px rgba(255, 224, 102, 0.7);
+    }
+    .tool-card:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: inset 0 2px 0 #ffffff, 0 1px 0 #7b481b;
+    }
+    .tool-card:disabled {
+      opacity: 0.5;
+      filter: grayscale(0.55);
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Nút công cụ đang kích hoạt phát sáng vàng rực giống hình mẫu */
+    @keyframes goldenPulse {
+      0%, 100% {
+        box-shadow: inset 0 0 12px rgba(255, 215, 0, 0.5), 0 0 0 3px #facc15, 0 0 18px rgba(250, 204, 21, 0.95);
+      }
+      50% {
+        box-shadow: inset 0 0 18px rgba(255, 215, 0, 0.8), 0 0 0 5px #fde047, 0 0 26px rgba(253, 224, 71, 1);
+      }
+    }
+    .tool-card-active {
+      background: linear-gradient(180deg, #fffbeb 0%, #fde68a 100%) !important;
+      border-color: #d97706 !important;
+      animation: goldenPulse 1.6s infinite;
+    }
+
+    /* Nút hành động nhỏ kiểu game */
+    .game-btn {
+      border-radius: 13px;
+      border: 2.5px solid #5c300f;
+      box-shadow: 0 3.5px 0 #5c300f, 0 5px 10px rgba(0, 0, 0, 0.18);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+      cursor: pointer;
+    }
+    .game-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+    }
+    .game-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #5c300f;
+    }
+    .game-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      filter: grayscale(0.6);
+    }
+
+    /* ==================== MẢNH ĐẤT PHỐI CẢNH 2.5D GIỐNG HÌNH MẪU ==================== */
+    .garden-perspective-wrap {
+      perspective: 1100px;
+    }
+    .garden-plot {
+      background:
+        repeating-linear-gradient(90deg, rgba(42, 19, 6, 0.28) 0px, rgba(42, 19, 6, 0.28) 2px, transparent 2px, transparent 20%),
+        radial-gradient(circle at 50% 45%, #73401d 0%, #522a10 100%);
+      border: 6px solid #5e3114;
+      outline: 3px solid #3c1e0a;
+      border-radius: 14px;
+      box-shadow:
+        inset 0 6px 18px rgba(32, 14, 4, 0.65),
+        0 10px 0 #3c1e0a,
+        0 16px 26px rgba(25, 48, 12, 0.5);
+      transform: rotateX(6deg);
+      transform-origin: center bottom;
+    }
+
+    .soil-cell {
+      position: relative;
+      border: 1.5px solid rgba(42, 19, 6, 0.72);
+      background: radial-gradient(ellipse at 50% 70%, #5c3114 0%, #6d3b1a 62%, #4e280f 100%);
+      box-shadow: inset 0 3px 7px rgba(30, 12, 3, 0.45);
+      border-radius: 9px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+    .soil-cell.selectable {
+      cursor: pointer;
+    }
+    .soil-cell.selectable:hover {
+      background: radial-gradient(ellipse at 50% 65%, rgba(253, 224, 71, 0.45) 0%, rgba(115, 64, 29, 0.85) 75%, #4e280f 100%);
+      box-shadow: inset 0 0 12px rgba(253, 224, 71, 0.85), 0 0 14px rgba(250, 204, 21, 0.75);
+      transform: translateY(-3px) scale(1.04);
+      z-index: 10;
+    }
+    /* Cây đã chọn phát sáng viền vàng giống hình mẫu */
+    .soil-cell.selected {
+      background: radial-gradient(ellipse at 50% 62%, rgba(254, 240, 138, 0.48) 0%, rgba(115, 64, 29, 0.88) 78%, #4e280f 100%);
+      border: 2px solid #facc15;
+      box-shadow: inset 0 0 14px rgba(254, 240, 138, 0.9), 0 0 18px rgba(250, 204, 21, 0.95);
+      z-index: 12;
+    }
+    .soil-cell.selected svg {
+      filter: drop-shadow(0 0 6px rgba(253, 224, 71, 0.95));
+    }
+
+    /* Ảnh các giai đoạn phát triển cây từ tệp PNG của bạn (bỏ khung viền để hòa tự nhiên vào đất) */
+    .custom-plant-img {
+      object-fit: contain;
+      border: none;
+      filter: drop-shadow(0 4px 4px rgba(28, 12, 3, 0.55));
+      transform-origin: bottom center;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+    .soil-cell.selected .custom-plant-img {
+      filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.98)) drop-shadow(0 3px 5px rgba(28, 12, 3, 0.5));
+    }
+    .growth-icon-img {
+      width: 24px;
+      height: 24px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1.5px solid #a56124;
+      background: #f5e5c3;
+      flex-shrink: 0;
+    }
+    /* Giữ mảnh đất đậm đà, nổi bật cây ngay cả khi dùng ảnh nền cỏ giao-dien.webp */
+    #farm-app.has-custom-bg .garden-plot {
+      background: radial-gradient(circle at 50% 45%, rgba(105, 56, 24, 0.96) 0%, rgba(74, 37, 13, 0.98) 100%);
+    }
+
+    /* Luống đất cho Vụ 2, Vụ 3 */
+    .bed-row {
+      background: linear-gradient(180deg, #6e3c1b 0%, #502910 100%);
+      border: 2.5px solid #3c1e0a;
+      border-bottom: 6px solid #321807;
+      border-radius: 12px;
+      box-shadow: inset 0 3px 8px rgba(255, 219, 172, 0.14), 0 4px 8px rgba(0, 0, 0, 0.28);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .bed-row.bed-clickable {
+      cursor: pointer;
+    }
+    .bed-row.bed-clickable:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 0 3px #fde047, 0 6px 14px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Bong bóng hội thoại của cô nông dân */
+    .speech-bubble {
+      position: relative;
+      background: #fffef9;
+      border: 3px solid #8a5122;
+      border-radius: 18px;
+      box-shadow: 0 4px 0 rgba(88, 46, 13, 0.55), 0 6px 14px rgba(0, 0, 0, 0.18);
+    }
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      right: -12px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-width: 9px 0 9px 12px;
+      border-style: solid;
+      border-color: transparent transparent transparent #8a5122;
+    }
+    .speech-bubble::before {
+      content: '';
+      position: absolute;
+      right: -8px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-width: 7px 0 7px 10px;
+      border-style: solid;
+      border-color: transparent transparent transparent #fffef9;
+      z-index: 1;
+    }
+
+    /* Hiệu ứng hoạt hình nhẹ nhàng */
+    @keyframes floatCloud {
+      0% { transform: translateX(-12%); }
+      100% { transform: translateX(112vw); }
+    }
+    .cloud-a { animation: floatCloud 72s linear infinite; }
+    .cloud-b { animation: floatCloud 52s linear infinite; animation-delay: -24s; }
+
+    @keyframes gentleSway {
+      0%, 100% { transform: rotate(-1.5deg); }
+      50% { transform: rotate(1.5deg); }
+    }
+    .plant-sway {
+      transform-origin: bottom center;
+      animation: gentleSway 3.3s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.45); opacity: 0; }
+      72% { transform: scale(1.1); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in { animation: popIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes flyToBag {
+      0% { transform: translateY(-44px) scale(1.15); opacity: 0; }
+      25% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateY(14px) scale(0.5); opacity: 0; }
+    }
+    .flying-seed { animation: flyToBag 0.85s ease-in forwards; }
+
+    /* Hiệu ứng nổi -5đ khi thao tác sai */
+    @keyframes scoreMinusFloat {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-28px) scale(1.18); }
+    }
+    .score-minus-pop {
+      animation: scoreMinusFloat 0.9s ease-out forwards;
+    }
+
+    /* Tooltip khi di chuột vào cây */
+    .plant-tooltip {
+      pointer-events: none;
+      position: fixed;
+      z-index: 70;
+      min-width: 195px;
+      background: rgba(58, 30, 12, 0.95);
+      color: #fffdf5;
+      border: 2.5px solid #facc15;
+      border-radius: 13px;
+      padding: 8px 12px;
+      font-size: 13px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Scrollbar gọn đẹp */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(125, 69, 24, 0.12); border-radius: 8px; }
+    ::-webkit-scrollbar-thumb { background: #b26d2c; border-radius: 8px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== MÀN HÌNH KHỞI ĐỘNG: LỰA CHỌN PHƯƠNG PHÁP ==================== -->
+  <div id="start-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto"
+       style="background: linear-gradient(180deg, #6dc9ff 0%, #c4eeff 40%, #8cd04a 40%, #5da82c 100%);">
+    <!-- Mây bay & mặt trời nền -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden">
+      <svg class="cloud-a absolute top-6 left-0 w-36 opacity-90" viewBox="0 0 120 60">
+        <path d="M25,48 H95 C106,48 112,38 106,29 C102,22 93,21 88,24 C85,11 70,5 58,12 C48,6 32,12 31,25 C18,24 12,38 25,48Z" fill="#ffffff"/>
+      </svg>
+      <svg class="cloud-b absolute top-16 left-0 w-28 opacity-80" viewBox="0 0 120 60">
+        <path d="M25,48 H95 C106,48 112,38 106,29 C102,22 93,21 88,24 C85,11 70,5 58,12 C48,6 32,12 31,25 C18,24 12,38 25,48Z" fill="#ffffff"/>
+      </svg>
+    </div>
+
+    <div class="cream-card relative z-10 w-full max-w-2xl p-6 sm:p-8 text-center">
+      <!-- Biển gỗ tiêu đề -->
+      <div class="wood-plank inline-block px-6 py-3 mb-5 -mt-12">
+        <div class="text-xs sm:text-sm uppercase tracking-wider text-yellow-200 font-bold">Công Nghệ 10 • Thực Hành Nông Nghiệp</div>
+        <h1 class="text-xl sm:text-3xl font-black tracking-wide">THÍ NGHIỆM: CHỌN LỌC GIỐNG CÂY TRỒNG</h1>
+      </div>
+
+      <p class="text-[#5c300f] font-extrabold text-base sm:text-lg mb-5">
+        Em hãy lựa chọn một phương pháp chọn lọc giống cà chua để bắt đầu thực hành trên nông trại:
+      </p>
+
+      <!-- Khôi phục tiến trình cũ nếu có -->
+      <div id="resume-banner" class="hidden mb-5 bg-emerald-100 border-2 border-emerald-600 rounded-2xl p-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="text-left text-sm font-extrabold text-emerald-950">
+          🌱 Em đang có một thí nghiệm chưa hoàn thành (<span id="resume-info"></span>).
+        </div>
+        <button id="btn-resume" class="game-btn bg-emerald-500 text-white font-black px-4 py-2 text-sm whitespace-nowrap">
+          Tiếp tục thí nghiệm
+        </button>
+      </div>
+
+      <!-- 2 Phương pháp chính -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+        <button id="choose-mass" class="method-card tool-card p-5 text-center flex flex-col items-center gap-2">
+          <div class="w-16 h-16 rounded-2xl bg-amber-100 border-2 border-amber-700 flex items-center justify-center text-4xl">🍅</div>
+          <div class="text-xl font-black text-[#5c300f]">1. Chọn lọc hỗn hợp</div>
+          <div class="text-xs font-bold text-amber-800">Thực hành chọn lọc hỗn hợp 1 lần hoặc nhiều lần</div>
+          <div id="badge-mass-group" class="text-[11px] font-black text-emerald-700"></div>
+        </button>
+
+        <button id="choose-individual" class="method-card tool-card p-5 text-center flex flex-col items-center gap-2">
+          <div class="w-16 h-16 rounded-2xl bg-emerald-100 border-2 border-emerald-700 flex items-center justify-center text-4xl">🛍️</div>
+          <div class="text-xl font-black text-emerald-950">2. Chọn lọc cá thể</div>
+          <div class="text-xs font-bold text-emerald-800">Theo dõi và đánh giá riêng từng dòng cây trồng</div>
+          <div id="badge-individual" class="text-[11px] font-black text-emerald-700"></div>
+        </button>
+      </div>
+
+      <!-- Lựa chọn phụ cho Chọn lọc hỗn hợp -->
+      <div id="mass-sub-options" class="hidden mb-6 bg-amber-50 border-2 border-amber-600 rounded-2xl p-4">
+        <div class="text-sm font-black text-amber-900 mb-3">Chọn hình thức chọn lọc hỗn hợp:</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button id="sub-mass-single" class="sub-card tool-card p-3 font-black text-[#5c300f] text-sm sm:text-base flex flex-col items-center gap-1">
+            <span>🌾 Chọn lọc hỗn hợp 1 lần</span>
+            <span id="badge-mass-single" class="text-[11px] font-black text-emerald-700"></span>
+          </button>
+          <button id="sub-mass-multi" class="sub-card tool-card p-3 font-black text-[#5c300f] text-sm sm:text-base flex flex-col items-center gap-1">
+            <span>🌾🌾 Chọn lọc hỗn hợp nhiều lần</span>
+            <span id="badge-mass-multi" class="text-[11px] font-black text-emerald-700"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Thanh tiến độ điểm 3 thí nghiệm -->
+      <div id="start-score-summary" class="hidden mb-5 bg-amber-50/90 border-2 border-amber-500 rounded-2xl p-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm font-extrabold text-[#4d2609]">
+        <div id="start-score-text"></div>
+        <button id="btn-open-summary-start" class="hidden game-btn bg-gradient-to-b from-amber-400 to-amber-500 text-[#4d2609] font-black px-4 py-1.5 text-xs whitespace-nowrap">
+          🏆 Xem bảng kết quả
+        </button>
+      </div>
+
+      <button id="btn-start-exp" disabled class="game-btn bg-gradient-to-b from-green-500 to-green-600 text-white font-black text-lg sm:text-xl px-10 py-3 w-full sm:w-auto">
+        🚀 BẮT ĐẦU THÍ NGHIỆM
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== GIAO DIỆN NÔNG TRẠI CHÍNH (THEO HÌNH MẪU) ==================== -->
+  <div id="farm-app" class="hidden flex-1 flex flex-col min-h-screen relative overflow-hidden">
+
+    <!-- ẢNH NỀN TÙY CHỈNH KHI ĐĂNG LÊN GITHUB (Tự động tìm file "giao diện.jpg/.png" hoặc "giao-dien.jpg/.png") -->
+    <div id="custom-bg-layer" class="hidden pointer-events-none fixed inset-0 z-0 overflow-hidden">
+      <img id="custom-bg-img" alt="Nền nông trại" class="w-full h-full object-cover object-center" />
+    </div>
+
+    <!-- CẢNH QUAN NỀN: TRỜI XANH, NÚI XA, NHÀ NGÓI NÔNG TRẠI, HÀNG RÀO GỖ & BÃI CỎ HOA -->
+    <div id="svg-scenery-bg" class="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+         style="background: linear-gradient(180deg, #74c9fb 0%, #c6ecff 22%, #87cc49 22%, #68b337 65%, #559c2a 100%);">
+
+      <!-- Mây trắng bồng bềnh -->
+      <svg class="cloud-a absolute top-2 left-0 w-40 opacity-90" viewBox="0 0 120 60">
+        <path d="M25,48 H95 C106,48 112,38 106,29 C102,22 93,21 88,24 C85,11 70,5 58,12 C48,6 32,12 31,25 C18,24 12,38 25,48Z" fill="#ffffff"/>
+      </svg>
+      <svg class="cloud-b absolute top-7 left-0 w-28 opacity-80" viewBox="0 0 120 60">
+        <path d="M25,48 H95 C106,48 112,38 106,29 C102,22 93,21 88,24 C85,11 70,5 58,12 C48,6 32,12 31,25 C18,24 12,38 25,48Z" fill="#ffffff"/>
+      </svg>
+
+      <!-- Dãy núi xanh mờ & rặng cây xanh -->
+      <svg class="absolute top-[9%] inset-x-0 w-full h-36" preserveAspectRatio="none" viewBox="0 0 1440 160">
+        <path d="M0,130 Q180,30 390,95 T820,75 T1220,90 L1440,55 L1440,160 L0,160 Z" fill="#82c4b8" opacity="0.65"/>
+        <path d="M0,145 Q240,65 520,115 T1050,90 T1440,110 L1440,160 L0,160 Z" fill="#5aa844"/>
+        <!-- Rặng bụi cây xanh tròn dọc chân đồi -->
+        <g fill="#428f2f">
+          <circle cx="80" cy="132" r="32"/><circle cx="145" cy="138" r="28"/><circle cx="230" cy="128" r="36"/>
+          <circle cx="320" cy="140" r="28"/><circle cx="480" cy="135" r="30"/><circle cx="620" cy="130" r="34"/>
+          <circle cx="840" cy="132" r="35"/><circle cx="930" cy="126" r="38"/><circle cx="1290" cy="130" r="36"/><circle cx="1380" cy="125" r="40"/>
+        </g>
+      </svg>
+
+      <!-- Hàng rào gỗ ngang phía sau mảnh vườn -->
+      <svg class="absolute top-[19.5%] inset-x-0 w-full h-14 opacity-95" preserveAspectRatio="none" viewBox="0 0 1440 70">
+        <rect x="0" y="18" width="1440" height="9" fill="#c78542" stroke="#6c3a14" stroke-width="2"/>
+        <rect x="0" y="42" width="1440" height="9" fill="#b47131" stroke="#6c3a14" stroke-width="2"/>
+        <g fill="#d69550" stroke="#6c3a14" stroke-width="2">
+          <rect x="40" y="6" width="18" height="58" rx="3"/><rect x="140" y="6" width="18" height="58" rx="3"/>
+          <rect x="240" y="6" width="18" height="58" rx="3"/><rect x="340" y="6" width="18" height="58" rx="3"/>
+          <rect x="440" y="6" width="18" height="58" rx="3"/><rect x="540" y="6" width="18" height="58" rx="3"/>
+          <rect x="640" y="6" width="18" height="58" rx="3"/><rect x="740" y="6" width="18" height="58" rx="3"/>
+          <rect x="840" y="6" width="18" height="58" rx="3"/><rect x="940" y="6" width="18" height="58" rx="3"/>
+          <rect x="1040" y="6" width="18" height="58" rx="3"/><rect x="1140" y="6" width="18" height="58" rx="3"/>
+          <rect x="1240" y="6" width="18" height="58" rx="3"/><rect x="1340" y="6" width="18" height="58" rx="3"/>
+        </g>
+      </svg>
+
+      <!-- Ngôi nhà nông trại mái ngói đỏ cam (góc trên phải giống hình mẫu) -->
+      <svg class="hidden lg:block absolute top-[2%] right-[16%] w-48 h-40 drop-shadow-md" viewBox="0 0 200 165">
+        <!-- Thềm đá -->
+        <rect x="30" y="138" width="136" height="16" rx="3" fill="#d6d3d1" stroke="#78716c" stroke-width="2"/>
+        <!-- Tường nhà màu kem ấm -->
+        <rect x="40" y="68" width="116" height="72" fill="#f7ebd2" stroke="#7c471b" stroke-width="3"/>
+        <!-- Mái ngói đỏ cam -->
+        <polygon points="24,72 98,16 172,72" fill="#c94c2c" stroke="#6c2312" stroke-width="3"/>
+        <polygon points="36,72 98,26 160,72" fill="#dc5b37"/>
+        <!-- Ống khói -->
+        <rect x="132" y="22" width="18" height="28" fill="#a85535" stroke="#5c2414" stroke-width="2.5"/>
+        <!-- Cửa sổ chia 4 ô -->
+        <rect x="62" y="84" width="32" height="32" rx="3" fill="#8b5a2b" stroke="#4d2b10" stroke-width="2.5"/>
+        <rect x="66" y="88" width="10" height="10" fill="#fef08a"/><rect x="80" y="88" width="10" height="10" fill="#fef08a"/>
+        <rect x="66" y="102" width="10" height="10" fill="#fde047"/><rect x="80" y="102" width="10" height="10" fill="#fde047"/>
+        <!-- Cửa gỗ chính -->
+        <rect x="108" y="86" width="32" height="54" rx="3" fill="#9a5c28" stroke="#4d2b10" stroke-width="2.5"/>
+        <circle cx="115" cy="114" r="2.5" fill="#fde047"/>
+        <!-- Chậu hoa hồng nhỏ trước thềm -->
+        <rect x="34" y="122" width="18" height="16" rx="3" fill="#b45309" stroke="#5c2808" stroke-width="2"/>
+        <circle cx="43" cy="116" r="10" fill="#22c55e"/><circle cx="39" cy="113" r="3" fill="#f43f5e"/><circle cx="47" cy="115" r="3" fill="#ec4899"/>
+      </svg>
+
+      <!-- Hoa cỏ trang trí viền dưới -->
+      <svg class="absolute bottom-0 inset-x-0 w-full h-24 opacity-90" preserveAspectRatio="none" viewBox="0 0 1440 100">
+        <g fill="#ffffff" stroke="#facc15" stroke-width="1.5">
+          <circle cx="55" cy="78" r="5"/><circle cx="95" cy="64" r="4"/><circle cx="145" cy="84" r="5"/>
+          <circle cx="1280" cy="74" r="5"/><circle cx="1340" cy="85" r="4"/><circle cx="1390" cy="66" r="5"/>
+        </g>
+        <g fill="#c084fc">
+          <circle cx="210" cy="82" r="4"/><circle cx="1210" cy="80" r="4.5"/><circle cx="1310" cy="58" r="4"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- ==================== HÀNG TRÊN CÙNG (TOP HUD) ==================== -->
+    <header class="relative z-20 flex flex-wrap items-start justify-between gap-2 px-3 sm:px-5 pt-2.5">
+
+      <!-- Trái trên: 2 thẻ Giống khởi đầu & Giống đối chứng (xếp gọn khi ở mobile, cố định bên trái ở desktop) -->
+      <div class="hidden lg:block w-52"></div>
+
+      <!-- Giữa trên: Biển gỗ treo VỤ 1 / VỤ 2 / VỤ 3 giống hệt hình mẫu -->
+      <div class="relative mx-auto flex flex-col items-center">
+        <!-- Dây treo gỗ -->
+        <div class="flex justify-between w-24 -mb-1.5 px-2">
+          <span class="w-1.5 h-3.5 bg-[#7c471b] border border-[#4a250a]"></span>
+          <span class="w-1.5 h-3.5 bg-[#7c471b] border border-[#4a250a]"></span>
+        </div>
+        <div class="wood-plank px-8 py-1.5 flex items-center gap-2.5">
+          <!-- Chiếc lá xanh trang trí bên trái biển gỗ -->
+          <svg class="w-7 h-7 -ml-3 drop-shadow" viewBox="0 0 36 36">
+            <path d="M6,28 C6,12 18,4 32,6 C30,20 22,30 6,28 Z" fill="#4ade80" stroke="#14532d" stroke-width="2.2"/>
+            <path d="M8,26 Q18,17 29,8" stroke="#15803d" stroke-width="2" fill="none" stroke-linecap="round"/>
+          </svg>
+          <span id="hud-season" class="text-xl sm:text-2xl font-black tracking-wide drop-shadow">Vụ 1</span>
+        </div>
+      </div>
+
+      <!-- Phải trên: Thẻ Phương pháp + Điểm số + Nút Âm thanh & Làm lại -->
+      <div class="flex items-center gap-2 ml-auto lg:ml-0">
+        <!-- Ô hiển thị điểm hiện tại (100đ, sai -5đ) -->
+        <div class="relative cream-card px-3 py-1.5 flex items-center gap-1.5">
+          <span class="text-base leading-none">⭐</span>
+          <div class="leading-tight">
+            <div class="text-[10px] font-extrabold text-amber-800 leading-none">Điểm số</div>
+            <div id="hud-score" class="text-sm sm:text-base font-black text-emerald-700 leading-tight">100đ</div>
+          </div>
+          <span id="score-deduct-pop" class="hidden pointer-events-none absolute -bottom-5 left-1/2 -translate-x-1/2 text-sm font-black text-rose-600 bg-white/95 border border-rose-400 rounded-full px-2 py-0.5 shadow">-5đ</span>
+        </div>
+
+        <div class="cream-card px-3.5 py-1.5 flex items-center gap-2.5">
+          <div class="text-right">
+            <div class="text-[11px] font-extrabold text-amber-800 leading-none">Phương pháp:</div>
+            <div id="hud-method" class="text-xs sm:text-sm font-black text-[#4d2609] leading-tight">...</div>
+          </div>
+          <button id="btn-sound" title="Bật/tắt âm thanh"
+                  class="w-8 h-8 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 border-2 border-[#7c471b] flex items-center justify-center text-sm shadow cursor-pointer hover:brightness-105">
+            🔊
+          </button>
+          <button id="btn-reset" title="Làm lại thí nghiệm từ đầu"
+                  class="w-8 h-8 rounded-full bg-gradient-to-b from-rose-400 to-rose-600 border-2 border-[#7f1d1d] text-white flex items-center justify-center text-sm font-black shadow cursor-pointer hover:brightness-105">
+            🔄
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== KHU VỰC CHÍNH: CỘT TRÁI | MẢNH VƯỜN GIỮA | CỘT PHẢI ==================== -->
+    <main class="relative z-10 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 px-3 sm:px-5 pt-1 pb-2 items-center">
+
+      <!-- CỘT TRÁI: Giống khởi đầu | Giống đối chứng | Quá trình sinh trưởng -->
+      <aside class="lg:col-span-3 xl:col-span-2 flex flex-col gap-2.5 lg:-mt-12">
+        <!-- Thẻ 1: Giống khởi đầu -->
+        <div class="cream-card p-2.5">
+          <div class="flex items-center gap-2 font-black text-sm text-[#4d2609] mb-1">
+            <span class="text-lg">🌱</span>
+            <span>Giống khởi đầu</span>
+          </div>
+          <div class="flex items-center justify-between text-xs font-extrabold text-amber-900 bg-amber-100/70 rounded-xl px-2.5 py-1 border border-amber-300">
+            <span>🌰 20 hạt</span>
+            <span>NS/CL: <b>7,5/10</b></span>
+          </div>
+        </div>
+
+        <!-- Thẻ 2: Giống đối chứng -->
+        <div class="cream-card p-2.5">
+          <div class="flex items-center gap-2 font-black text-sm text-[#4d2609] mb-1">
+            <span class="text-lg">🏆</span>
+            <span>Giống đối chứng</span>
+          </div>
+          <div class="flex items-center justify-between text-xs font-extrabold text-emerald-950 bg-emerald-100/70 rounded-xl px-2.5 py-1 border border-emerald-400">
+            <span>🌿 Chuẩn</span>
+            <span>NS/CL: <b>8/10</b></span>
+          </div>
+        </div>
+
+        <!-- Thẻ 3: Quá trình sinh trưởng (có dấu tick xanh & bước hiện tại tô vàng giống hệt hình mẫu) -->
+        <div class="cream-card p-2.5">
+          <div class="text-center font-black text-sm text-[#4d2609] border-b-2 border-amber-300/80 pb-1.5 mb-2">
+            Quá trình sinh trưởng
+          </div>
+          <div id="growth-tracker" class="space-y-1.5 text-xs font-extrabold">
+            <!-- JS render động 6 bước sinh trưởng -->
+          </div>
+        </div>
+      </aside>
+
+      <!-- KHU VỰC TRUNG TÂM: BIỂN GỖ TỔNG SỐ CÂY + MẢNH VƯỜN PHỐI CẢNH 2.5D -->
+      <section class="lg:col-span-6 xl:col-span-7 flex flex-col items-center justify-center">
+        <!-- Tấm biển gỗ cắm giữa phía trên mảnh đất giống hình mẫu -->
+        <div class="relative z-10 -mb-2 flex flex-col items-center">
+          <div class="wood-plank px-5 py-1.5 text-center border-2">
+            <div id="garden-sign-main" class="text-sm sm:text-base font-black text-[#fffbeb] leading-tight">
+              Tổng số cây: 20
+            </div>
+            <div id="garden-sign-sub" class="text-[11px] sm:text-xs font-bold text-yellow-200 leading-tight">
+              Sẵn sàng gieo hạt giống khởi đầu
+            </div>
+          </div>
+          <!-- 2 cọc gỗ cắm biển xuống cỏ -->
+          <div class="flex justify-between w-28 -mt-0.5">
+            <span class="w-2.5 h-3.5 bg-[#7c471b] border-x-2 border-[#4a250a]"></span>
+            <span class="w-2.5 h-3.5 bg-[#7c471b] border-x-2 border-[#4a250a]"></span>
+          </div>
+        </div>
+
+        <!-- Mảnh đất phối cảnh 2.5D -->
+        <div class="garden-perspective-wrap w-full max-w-4xl">
+          <div id="garden-plot" class="garden-plot p-2.5 sm:p-3.5 min-h-[380px] sm:min-h-[430px] flex flex-col justify-center">
+            <!-- JS render lưới 20 cây (Vụ 1) hoặc các luống (Vụ 2, Vụ 3) -->
+          </div>
+        </div>
+      </section>
+
+      <!-- CỘT PHẢI: Cô nông dân đội nón lá + Bong bóng thông báo + Khung Các cây đã chọn / Kho hạt -->
+      <aside class="lg:col-span-3 flex flex-col gap-3">
+        <!-- Khu vực cô nông dân & bong bóng thông báo phản hồi -->
+        <div class="flex items-center gap-2">
+          <div id="feedback-bubble" class="speech-bubble flex-1 p-3 text-xs sm:text-sm font-extrabold text-[#4d2609] leading-snug">
+            Chào em! Hãy nhấn nút <b>Gieo hạt</b> trên thanh công cụ bên dưới để bắt đầu thí nghiệm nhé!
+          </div>
+          <!-- Nhân vật cô nông dân đội nón lá SVG phong cách chibi tươi sáng -->
+          <div class="shrink-0 w-20 h-24 sm:w-22 sm:h-26 drop-shadow-md">
+            <svg viewBox="0 0 110 128" class="w-full h-full">
+              <!-- Áo bà ba hồng tím dễ thương -->
+              <path d="M26,124 C26,95 36,84 55,84 C74,84 84,95 84,124 Z" fill="#ec4899" stroke="#7c2d12" stroke-width="3"/>
+              <path d="M46,85 L55,104 L64,85" fill="#fbcfe8" stroke="#7c2d12" stroke-width="2"/>
+              <!-- Khăn rằn nhỏ quanh cổ -->
+              <path d="M41,85 Q55,94 69,85" stroke="#fffbeb" stroke-width="5" stroke-linecap="round" fill="none"/>
+              <!-- Tóc nâu hai bên -->
+              <circle cx="33" cy="66" r="11" fill="#5c3018" stroke="#3d1e0d" stroke-width="2"/>
+              <circle cx="77" cy="66" r="11" fill="#5c3018" stroke="#3d1e0d" stroke-width="2"/>
+              <!-- Khuôn mặt tròn bầu bĩnh -->
+              <circle cx="55" cy="60" r="23" fill="#ffe4c4" stroke="#7c471b" stroke-width="2.5"/>
+              <!-- Tóc mái -->
+              <path d="M33,54 Q45,38 56,48 Q67,38 77,54 Q66,44 55,46 Q44,44 33,54 Z" fill="#5c3018"/>
+              <!-- Mắt to lấp lánh -->
+              <circle cx="46" cy="61" r="4" fill="#2d160a"/><circle cx="44.8" cy="59.5" r="1.4" fill="#ffffff"/>
+              <circle cx="64" cy="61" r="4" fill="#2d160a"/><circle cx="62.8" cy="59.5" r="1.4" fill="#ffffff"/>
+              <!-- Má hồng -->
+              <ellipse cx="40" cy="67" rx="4" ry="2.2" fill="#fca5a5" opacity="0.85"/>
+              <ellipse cx="70" cy="67" rx="4" ry="2.2" fill="#fca5a5" opacity="0.85"/>
+              <!-- Nụ cười thân thiện -->
+              <path d="M49,70 Q55,76 61,70" stroke="#9a3412" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <!-- Nón lá truyền thống -->
+              <polygon points="10,46 55,10 100,46" fill="#f6d58e" stroke="#8a5a1e" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M22,43 Q55,34 88,43" stroke="#d49b44" stroke-width="2" fill="none"/>
+              <path d="M34,33 Q55,26 76,33" stroke="#d49b44" stroke-width="1.8" fill="none"/>
+              <!-- Tay cầm que chỉ nhỏ -->
+              <line x1="16" y1="74" x2="29" y2="106" stroke="#92400e" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="29" cy="106" r="5.5" fill="#ffe4c4" stroke="#7c471b" stroke-width="2"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Khung bên phải: Các cây đã chọn (khi thu hoạch) HOẶC Theo dõi & Hạt giống đã bảo quản -->
+        <div class="cream-card p-3 flex flex-col gap-2.5 min-h-[215px]">
+          <div id="right-panel-title" class="text-center font-black text-sm text-[#4d2609] border-b-2 border-amber-300/80 pb-1.5">
+            Theo dõi vườn & Kho hạt
+          </div>
+
+          <!-- Nội dung động: ô các cây đã chọn hoặc thống kê + túi hạt -->
+          <div id="right-panel-body" class="flex-1 flex flex-col justify-between gap-2">
+            <!-- JS render động -->
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- ==================== THANH CÔNG CỤ PHÍA DƯỚI (4 NÚT TRONG KHUNG GỖ + 1 NÚT SO SÁNH RIÊNG) ==================== -->
+    <footer class="relative z-20 px-3 sm:px-5 pb-3 pt-1">
+      <div class="max-w-5xl mx-auto flex flex-col lg:flex-row items-stretch justify-center gap-3">
+
+        <!-- Khung gỗ chính chứa 4 công cụ thao tác -->
+        <div class="wood-dock flex-1 p-2 sm:p-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2">
+
+          <!-- 1. Gieo hạt -->
+          <button id="tool-sow" class="tool-card py-2 px-1 flex flex-col items-center justify-center gap-1">
+            <svg class="w-10 h-10" viewBox="0 0 64 64">
+              <ellipse cx="25" cy="36" rx="14" ry="9" transform="rotate(-32 25 36)" fill="#e8b86d" stroke="#7c471b" stroke-width="2.5"/>
+              <path d="M18,39 Q25,35 31,31" stroke="#b47530" stroke-width="2" fill="none"/>
+              <ellipse cx="40" cy="30" rx="14" ry="9" transform="rotate(-22 40 30)" fill="#f3cb82" stroke="#7c471b" stroke-width="2.5"/>
+              <path d="M32,32 Q40,29 47,26" stroke="#b47530" stroke-width="2" fill="none"/>
+            </svg>
+            <span class="text-xs font-black text-[#4d2609] leading-tight">Gieo hạt</span>
+          </button>
+
+          <!-- 2. Chăm sóc (Bình tưới nước xanh dương) -->
+          <button id="tool-care" class="tool-card py-2 px-1 flex flex-col items-center justify-center gap-1">
+            <svg class="w-10 h-10" viewBox="0 0 64 64">
+              <!-- Tay cầm -->
+              <path d="M40,24 C54,18 56,42 42,44" stroke="#1d4ed8" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+              <!-- Vòi tưới -->
+              <path d="M24,38 L10,24" stroke="#2563eb" stroke-width="5" stroke-linecap="round"/>
+              <ellipse cx="10" cy="22" rx="6" ry="4" transform="rotate(-40 10 22)" fill="#60a5fa" stroke="#1e3a8a" stroke-width="2"/>
+              <!-- Thân bình -->
+              <rect x="22" y="25" width="23" height="24" rx="5" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2.5"/>
+              <ellipse cx="33.5" cy="25" rx="11.5" ry="4" fill="#93c5fd" stroke="#1e3a8a" stroke-width="2"/>
+            </svg>
+            <span class="text-xs font-black text-[#4d2609] leading-tight">Chăm sóc</span>
+          </button>
+
+          <!-- 3. Thu hoạch (Giỏ mây đầy cà chua chín đỏ) -->
+          <button id="tool-harvest" class="tool-card py-2 px-1 flex flex-col items-center justify-center gap-1">
+            <svg class="w-10 h-10" viewBox="0 0 64 64">
+              <!-- Quả cà chua trong giỏ -->
+              <circle cx="22" cy="26" r="9" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+              <circle cx="42" cy="26" r="9" fill="#dc2626" stroke="#991b1b" stroke-width="2"/>
+              <circle cx="32" cy="22" r="10" fill="#f43f5e" stroke="#991b1b" stroke-width="2"/>
+              <path d="M29,13 L32,16 L35,13" stroke="#15803d" stroke-width="2.2" fill="none"/>
+              <!-- Giỏ mây -->
+              <path d="M12,30 L52,30 L46,52 L18,52 Z" fill="#d99b52" stroke="#6c3a14" stroke-width="2.5" stroke-linejoin="round"/>
+              <line x1="15" y1="38" x2="49" y2="38" stroke="#8a5122" stroke-width="2"/>
+              <line x1="17" y1="45" x2="47" y2="45" stroke="#8a5122" stroke-width="2"/>
+              <rect x="10" y="27" width="44" height="6" rx="3" fill="#e5b06b" stroke="#6c3a14" stroke-width="2.2"/>
+            </svg>
+            <span class="text-xs font-black text-[#4d2609] leading-tight">Thu hoạch</span>
+          </button>
+
+          <!-- 4. Dọn dẹp, làm đất (Cây chổi rơm) -->
+          <button id="tool-clean" class="tool-card py-2 px-1 flex flex-col items-center justify-center gap-1">
+            <svg class="w-10 h-10" viewBox="0 0 64 64">
+              <line x1="48" y1="10" x2="31" y2="33" stroke="#9a5c28" stroke-width="5" stroke-linecap="round"/>
+              <path d="M26,28 L37,36 L24,54 L10,44 Z" fill="#f5c969" stroke="#7c471b" stroke-width="2.4" stroke-linejoin="round"/>
+              <line x1="25" y1="30" x2="36" y2="38" stroke="#b91c1c" stroke-width="3.5" stroke-linecap="round"/>
+              <line x1="20" y1="38" x2="15" y2="47" stroke="#b47530" stroke-width="1.6"/>
+              <line x1="27" y1="41" x2="21" y2="50" stroke="#b47530" stroke-width="1.6"/>
+            </svg>
+            <span class="text-xs font-black text-[#4d2609] leading-tight">Dọn dẹp, làm đất</span>
+          </button>
+        </div>
+
+        <!-- Khung gỗ tách riêng bên phải: Nút 7. So sánh kết quả (Chiếc cân vàng giống hệt hình mẫu) -->
+        <div class="wood-dock p-2 sm:p-2.5 lg:w-40 flex">
+          <button id="tool-compare" class="tool-card flex-1 py-2 px-2 flex flex-col items-center justify-center gap-1">
+            <svg class="w-10 h-10" viewBox="0 0 64 64">
+              <!-- Trục cân -->
+              <rect x="29" y="16" width="6" height="34" rx="2" fill="#d97706" stroke="#78350f" stroke-width="2"/>
+              <path d="M18,52 L46,52 L42,46 L22,46 Z" fill="#f59e0b" stroke="#78350f" stroke-width="2.2"/>
+              <!-- Thanh ngang -->
+              <line x1="12" y1="20" x2="52" y2="20" stroke="#b45309" stroke-width="3.5" stroke-linecap="round"/>
+              <circle cx="32" cy="16" r="4" fill="#fbbf24" stroke="#78350f" stroke-width="2"/>
+              <!-- 2 đĩa cân -->
+              <line x1="14" y1="20" x2="10" y2="34" stroke="#92400e" stroke-width="1.8"/>
+              <line x1="14" y1="20" x2="18" y2="34" stroke="#92400e" stroke-width="1.8"/>
+              <path d="M6,34 Q14,42 22,34 Z" fill="#fbbf24" stroke="#78350f" stroke-width="2"/>
+              <line x1="50" y1="20" x2="46" y2="34" stroke="#92400e" stroke-width="1.8"/>
+              <line x1="50" y1="20" x2="54" y2="34" stroke="#92400e" stroke-width="1.8"/>
+              <path d="M42,34 Q50,42 58,34 Z" fill="#fbbf24" stroke="#78350f" stroke-width="2"/>
+            </svg>
+            <span class="text-xs font-black text-[#4d2609] leading-tight text-center">So sánh kết quả</span>
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- TOOLTIP THÔNG TIN CHI TIẾT CÂY KHI DI CHUỘT -->
+  <div id="plant-tooltip" class="plant-tooltip hidden"></div>
+
+  <!-- ==================== CÁC CỬA SỔ TƯƠNG TÁC (MODALS) ==================== -->
+
+  <!-- Modal 1: Chọn cách bảo quản hạt (TRỘN CHUNG HẠT / BẢO QUẢN RIÊNG) -->
+  <div id="storage-modal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
+    <div class="cream-card w-full max-w-xl p-6 text-center">
+      <div class="wood-plank inline-block px-5 py-2 mb-4 -mt-10">
+        <h2 class="text-lg sm:text-xl font-black">🎒 BẢO QUẢN HẠT GIỐNG THU HOẠCH</h2>
+      </div>
+
+      <div id="storage-choice-view">
+        <p class="text-[#4d2609] font-extrabold mb-4 text-sm sm:text-base">
+          Em đã thu hoạch thành công hạt từ các cây tốt nhất. Hãy lựa chọn cách bảo quản hạt phù hợp:
+        </p>
+
+        <div id="storage-error" class="hidden mb-4 bg-rose-100 border-2 border-rose-500 text-rose-900 rounded-xl p-3 text-sm font-bold text-left"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-2">
+          <button id="modal-btn-mix" class="tool-card p-5 flex flex-col items-center gap-2">
+            <span class="text-5xl">🥣</span>
+            <span class="text-lg font-black text-[#4d2609]">TRỘN CHUNG HẠT</span>
+            <span class="text-xs font-bold text-amber-800">Gom hạt các cây đã chọn vào chung một lô</span>
+          </button>
+
+          <button id="modal-btn-separate" class="tool-card p-5 flex flex-col items-center gap-2">
+            <span class="text-5xl">🛍️</span>
+            <span class="text-lg font-black text-emerald-950">BẢO QUẢN RIÊNG</span>
+            <span class="text-xs font-bold text-emerald-800">Đóng từng túi riêng biệt theo từng cây</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="storage-anim-view" class="hidden">
+        <p id="storage-anim-title" class="text-emerald-900 font-black text-base mb-4"></p>
+        <div id="storage-bags-stage" class="flex flex-wrap items-center justify-center gap-4 py-4 min-h-[160px]"></div>
+        <button id="btn-storage-done" class="hidden game-btn bg-gradient-to-b from-green-500 to-green-600 text-white font-black px-8 py-2.5 mt-3">
+          Tiếp tục ➡️
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Chọn loại hạt để gieo vào từng luống (Vụ 2 / Vụ 3) -->
+  <div id="seed-picker-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="cream-card w-full max-w-md p-5 text-center">
+      <h3 class="text-lg font-black text-[#4d2609] mb-1">🌱 Chọn loại hạt để gieo</h3>
+      <p id="seed-picker-bed-name" class="text-sm font-extrabold text-emerald-900 bg-emerald-100 rounded-xl py-1.5 px-3 inline-block mb-3 border border-emerald-400"></p>
+      <div id="seed-picker-error" class="hidden mb-3 bg-rose-100 border-2 border-rose-500 text-rose-900 rounded-xl p-2.5 text-xs font-bold"></div>
+      <div id="seed-picker-options" class="space-y-2.5 mb-4"></div>
+      <button id="btn-close-seed-picker" class="game-btn bg-amber-100 text-[#4d2609] font-extrabold px-5 py-2 text-sm">Đóng lại</button>
+    </div>
+  </div>
+
+  <!-- Modal 3: Bảng & Biểu đồ So sánh kết quả -->
+  <div id="compare-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="cream-card w-full max-w-3xl p-5 sm:p-6 my-auto">
+      <div class="flex items-center justify-between border-b-2 border-amber-300 pb-3 mb-4">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">⚖️</span>
+          <div>
+            <h2 id="compare-title" class="text-lg sm:text-2xl font-black text-[#4d2609]">SO SÁNH KẾT QUẢ</h2>
+            <div id="compare-subtitle" class="text-xs font-bold text-amber-800"></div>
+          </div>
+        </div>
+        <button id="btn-close-compare" class="game-btn bg-amber-100 text-[#4d2609] font-black px-3 py-1.5 text-sm">✕</button>
+      </div>
+
+      <!-- Bảng số liệu -->
+      <div class="overflow-x-auto mb-5 rounded-xl border-2 border-[#8a5122] bg-white">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead class="bg-[#b26d2c] text-white font-black">
+            <tr>
+              <th class="py-2.5 px-3">Đối tượng đánh giá</th>
+              <th class="py-2.5 px-3 text-center">Năng suất</th>
+              <th class="py-2.5 px-3 text-center">Chất lượng</th>
+              <th class="py-2.5 px-3">Nhận xét trực quan</th>
+            </tr>
+          </thead>
+          <tbody id="compare-table-body" class="divide-y divide-amber-200 font-bold text-[#4d2609]"></tbody>
+        </table>
+      </div>
+
+      <!-- Biểu đồ cột -->
+      <div class="bg-amber-50/95 border-2 border-amber-400 rounded-2xl p-4 mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="text-xs sm:text-sm font-black text-[#4d2609] uppercase">Biểu đồ cột so sánh (Thang điểm 10)</div>
+          <div class="flex items-center gap-4 text-xs font-extrabold">
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-block border border-emerald-800"></span> Năng suất</span>
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-amber-500 inline-block border border-amber-800"></span> Chất lượng</span>
+          </div>
+        </div>
+        <div id="compare-chart" class="flex items-end justify-around gap-2 sm:gap-4 h-44 pt-5 pb-2 px-2 border-b-2 border-[#8a5122]"></div>
+        <div id="compare-chart-labels" class="flex justify-around gap-2 sm:gap-4 pt-2 text-[11px] sm:text-xs font-extrabold text-[#4d2609] text-center"></div>
+      </div>
+
+      <div id="compare-conclusion" class="rounded-2xl p-4 mb-4 border-2 font-extrabold text-sm sm:text-base"></div>
+      <div id="compare-actions" class="flex flex-wrap items-center justify-end gap-3"></div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Xác nhận Làm lại thí nghiệm -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
+    <div class="cream-card w-full max-w-sm p-6 text-center">
+      <div class="text-4xl mb-2">🔄</div>
+      <h3 class="text-lg font-black text-[#4d2609] mb-2">Làm lại thí nghiệm từ đầu?</h3>
+      <p class="text-sm font-bold text-amber-900 mb-5">
+        Toàn bộ tiến trình hiện tại sẽ được đặt lại để em chọn phương pháp và thực hành lại.
+      </p>
+      <div class="flex justify-center gap-3">
+        <button id="btn-cancel-reset" class="game-btn bg-amber-100 text-[#4d2609] font-extrabold px-5 py-2 text-sm">Hủy bỏ</button>
+        <button id="btn-confirm-reset" class="game-btn bg-gradient-to-b from-rose-500 to-rose-600 text-white font-black px-5 py-2 text-sm">Đồng ý làm lại</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Bảng tổng kết kết quả sau khi hoàn thành cả 3 thí nghiệm -->
+  <div id="summary-modal" class="hidden fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="cream-card w-full max-w-2xl p-5 sm:p-6 my-auto text-center">
+      <div class="wood-plank inline-block px-6 py-2 mb-4 -mt-10">
+        <h2 class="text-lg sm:text-2xl font-black">🏆 BẢNG TỔNG KẾT KẾT QUẢ 3 THÍ NGHIỆM</h2>
+      </div>
+
+      <p class="text-sm font-extrabold text-amber-900 mb-4">
+        Chúc mừng em đã hoàn thành đầy đủ cả 3 quy trình chọn lọc giống cây trồng!
+      </p>
+
+      <div class="overflow-x-auto mb-4 rounded-xl border-2 border-[#8a5122] bg-white text-left">
+        <table class="w-full text-sm border-collapse">
+          <thead class="bg-[#b26d2c] text-white font-black">
+            <tr>
+              <th class="py-2.5 px-3">Thí nghiệm</th>
+              <th class="py-2.5 px-3 text-center">Số lần sai</th>
+              <th class="py-2.5 px-3 text-center">Điểm đạt được</th>
+              <th class="py-2.5 px-3 text-center">Xếp loại</th>
+            </tr>
+          </thead>
+          <tbody id="summary-table-body" class="divide-y divide-amber-200 font-bold text-[#4d2609]"></tbody>
+        </table>
+      </div>
+
+      <div id="summary-overall-box" class="rounded-2xl p-4 mb-5 border-2 border-emerald-600 bg-emerald-50 text-emerald-950 font-black text-sm sm:text-base"></div>
+
+      <div class="flex flex-wrap justify-center gap-3">
+        <button id="btn-close-summary" class="game-btn bg-amber-100 text-[#4d2609] font-extrabold px-5 py-2.5 text-sm">
+          Đóng bảng
+        </button>
+        <button id="btn-reset-all-scores" class="game-btn bg-gradient-to-b from-emerald-500 to-emerald-600 text-white font-black px-6 py-2.5 text-sm">
+          🔄 Xóa điểm & Thực hành lại cả 3 thí nghiệm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LOGIC ỨNG DỤNG (JAVASCRIPT) ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. ÂM THANH TỔNG HỢP NHẸ NHÀNG (WEB AUDIO API)
+         ===================================================================== */
+      const SoundFX = {
+        enabled: true,
+        ctx: null,
+        init() {
+          if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        play(type) {
+          if (!this.enabled) return;
+          try {
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+
+            if (type === 'click') {
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(540, now);
+              osc.frequency.exponentialRampToValueAtTime(790, now + 0.08);
+              gain.gain.setValueAtTime(0.11, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+              osc.start(now); osc.stop(now + 0.09);
+            } else if (type === 'water') {
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(360, now);
+              osc.frequency.exponentialRampToValueAtTime(660, now + 0.16);
+              gain.gain.setValueAtTime(0.11, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+              osc.start(now); osc.stop(now + 0.18);
+            } else if (type === 'success') {
+              [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                const o = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                o.type = 'triangle';
+                o.connect(g); g.connect(this.ctx.destination);
+                o.frequency.setValueAtTime(freq, now + i * 0.08);
+                g.gain.setValueAtTime(0.11, now + i * 0.08);
+                g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.2);
+                o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.2);
+              });
+            } else if (type === 'error') {
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(220, now);
+              osc.frequency.linearRampToValueAtTime(160, now + 0.18);
+              gain.gain.setValueAtTime(0.09, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+              osc.start(now); osc.stop(now + 0.2);
+            }
+          } catch (e) {}
+        }
+      };
+
+      /* =====================================================================
+         2. DỮ LIỆU CỐ ĐỊNH 20 CÂY VỤ 1 & KỊCH BẢN CÁC VỤ
+         ===================================================================== */
+      const STORAGE_KEY = 'plant_selection_lab_v2';
+      const SCORES_STORAGE_KEY = 'plant_selection_lab_scores_v2';
+      const ALL_METHODS = ['mass_single', 'mass_multi', 'individual'];
+
+      const METHOD_NAMES = {
+        mass_single: 'Chọn lọc hỗn hợp (1 lần)',
+        mass_multi: 'Chọn lọc hỗn hợp (nhiều lần)',
+        individual: 'Chọn lọc cá thể'
+      };
+
+      const GROWTH_STEPS = [
+        { stage: 1, icon: '🌰', label: 'Gieo hạt' },
+        { stage: 2, icon: '🌱', label: 'Cây non' },
+        { stage: 3, icon: '🌿', label: 'Trưởng thành' },
+        { stage: 4, icon: '🌼', label: 'Ra hoa' },
+        { stage: 5, icon: '🍏', label: 'Kết quả' },
+        { stage: 6, icon: '🍅', label: 'Quả chín' }
+      ];
+
+      /* Đường dẫn ảnh thật các giai đoạn sinh trưởng (đúng tên tệp bạn tải lên GitHub) */
+      const PLANT_STAGE_CANDIDATES = {
+        '1': ['./hat.PNG', './hat.png'],
+        '2': ['./cay-non.png', './cay-non.PNG'],
+        '3': ['./cay-truong-thanh.PNG', './cay-truong-thanh.png'],
+        '4': ['./cay-ra-hoa.PNG', './cay-ra-hoa.png'],
+        '5': ['./cay-ra-qua-xanh.PNG', './cay-ra-qua-xanh.png'],
+        '6_tot_nhat': ['./cay-qua-tot-nhat.PNG', './cay-qua-tot-nhat.png', './cay-qua-tot.PNG', './cay-qua-tot.png'],
+        '6_tot': ['./cay-qua-tot.PNG', './cay-qua-tot.png', './cay-ra-qua.PNG', './cay-ra-qua.png'],
+        '6_kem': ['./cay-qua-kem.PNG', './cay-qua-kem.png']
+      };
+      const PLANT_STAGE_IMAGES = {};
+
+      /* =====================================================================
+         3. TRẠNG THÁI ỨNG DỤNG, LƯU/TẢI TIẾN TRÌNH & DỮ LIỆU CỐ ĐỊNH
+         ===================================================================== */
+      let state = null;
+      let isAnimating = false;
+
+      /**
+       * Dữ liệu cố định 20 cây cà chua Vụ 1 (không ngẫu nhiên giữa các lần chơi).
+       * - Chọn lọc hỗn hợp: đúng 2 cây tốt nhất (10%) là Cây 6 và Cây 15.
+       * - Chọn lọc cá thể: đúng 3 cây tốt nhất là Cây 6, Cây 12 và Cây 18.
+       */
+      function getSeason1Plants(method) {
+        const bestIds = method === 'individual' ? [6, 12, 18] : [6, 15];
+        const baseTemplate = [
+          { id: 1,  type: 'small',    height: 58,  fruits: 4,  fruitSize: 'Nhỏ',        health: 'Yếu' },
+          { id: 2,  type: 'avg',      height: 80,  fruits: 7,  fruitSize: 'Trung bình', health: 'Trung bình' },
+          { id: 3,  type: 'tall_few', height: 102, fruits: 6,  fruitSize: 'To',         health: 'Khá' },
+          { id: 4,  type: 'small',    height: 62,  fruits: 5,  fruitSize: 'Nhỏ',        health: 'Yếu' },
+          { id: 5,  type: 'avg',      height: 82,  fruits: 8,  fruitSize: 'Trung bình', health: 'Khá' },
+          { id: 6,  type: 'avg',      height: 84,  fruits: 8,  fruitSize: 'Trung bình', health: 'Khá' },
+          { id: 7,  type: 'small',    height: 60,  fruits: 4,  fruitSize: 'Nhỏ',        health: 'Yếu' },
+          { id: 8,  type: 'tall_few', height: 105, fruits: 6,  fruitSize: 'To',         health: 'Khá' },
+          { id: 9,  type: 'avg',      height: 78,  fruits: 7,  fruitSize: 'Trung bình', health: 'Trung bình' },
+          { id: 10, type: 'small',    height: 56,  fruits: 4,  fruitSize: 'Nhỏ',        health: 'Yếu' },
+          { id: 11, type: 'avg',      height: 83,  fruits: 8,  fruitSize: 'Trung bình', health: 'Khá' },
+          { id: 12, type: 'tall_few', height: 100, fruits: 6,  fruitSize: 'To',         health: 'Khá' },
+          { id: 13, type: 'small',    height: 64,  fruits: 5,  fruitSize: 'Nhỏ',        health: 'Yếu' },
+          { id: 14, type: 'avg',      height: 79,  fruits: 7,  fruitSize: 'Trung bình', health: 'Trung bình' },
+          { id: 15, type: 'tall_few', height: 104, fruits: 6,  fruitSize: 'To',         health: 'Khá' },
+          { id: 16, type: 'small',    height: 59,  fruits: 4,  fruitSize: 'Nhỏ',        health: 'Yếu' },
+          { id: 17, type: 'avg',      height: 81,  fruits: 8,  fruitSize: 'Trung bình', health: 'Khá' },
+          { id: 18, type: 'avg',      height: 82,  fruits: 7,  fruitSize: 'Trung bình', health: 'Khá' },
+          { id: 19, type: 'tall_few', height: 101, fruits: 5,  fruitSize: 'To',         health: 'Khá' },
+          { id: 20, type: 'small',    height: 61,  fruits: 4,  fruitSize: 'Nhỏ',        health: 'Yếu' }
+        ];
+
+        return baseTemplate.map(p => {
+          if (bestIds.includes(p.id)) {
+            return {
+              id: p.id,
+              type: 'best',
+              height: 118,
+              fruits: 16,
+              fruitSize: 'Rất to, đều',
+              health: 'Rất khỏe'
+            };
+          }
+          return { ...p };
+        });
+      }
+
+      /**
+       * Kịch bản kết quả cố định theo từng phương pháp và từng vụ.
+       * Giống khởi đầu: 7,5/10 – Giống đối chứng: 8/10.
+       */
+      function getComparisonData(method, season) {
+        if (method === 'mass_single') {
+          return {
+            title: 'KẾT QUẢ SO SÁNH VỤ 2 (CHỌN LỌC HỖN HỢP 1 LẦN)',
+            rows: [
+              { id: 'starter', name: 'Giống khởi đầu', y: 7.5, q: 7.5, note: 'Cây trung bình, quả vừa' },
+              { id: 'control', name: 'Giống đối chứng', y: 8, q: 8, note: 'Cây khỏe, quả to đều (mức chuẩn)' },
+              { id: 'v1', name: 'Giống vụ 1', y: 8.5, q: 8.5, note: 'Cây cao khỏe, sai quả, vượt giống khởi đầu và đối chứng' }
+            ],
+            completed: true,
+            requiresStudentDecision: true,
+            decisionType: 'mass',
+            targetRowId: 'v1',
+            correctChoice: 'achieved',
+            message: 'Chúc mừng! Em đã hoàn thành quy trình chọn lọc hỗn hợp 1 lần.'
+          };
+        }
+
+        if (method === 'mass_multi') {
+          if (season === 2) {
+            return {
+              title: 'KẾT QUẢ SO SÁNH VỤ 2 (CHỌN LỌC HỖN HỢP NHIỀU LẦN)',
+              rows: [
+                { id: 'starter', name: 'Giống khởi đầu', y: 7.5, q: 7.5, note: 'Cây trung bình, quả vừa' },
+                { id: 'control', name: 'Giống đối chứng', y: 8, q: 8, note: 'Cây khỏe, quả to đều (mức chuẩn)' },
+                { id: 'v1', name: 'Giống vụ 1', y: 7, q: 7, note: 'Chưa cải thiện rõ rệt, vẫn thấp hơn giống khởi đầu' }
+              ],
+              completed: false,
+              nextAction: 'mass_multi_s3',
+              requiresStudentDecision: true,
+              decisionType: 'mass',
+              targetRowId: 'v1',
+              correctChoice: 'not_achieved',
+              message: 'Kết quả chọn lọc chưa có sự cải thiện rõ rệt. Em cần tiếp tục thực hiện chọn lọc ở vụ tiếp theo.'
+            };
+          }
+          return {
+            title: `KẾT QUẢ SO SÁNH VỤ ${season} (CHỌN LỌC HỖN HỢP NHIỀU LẦN)`,
+            rows: [
+              { id: 'starter', name: 'Giống khởi đầu', y: 7.5, q: 7.5, note: 'Cây trung bình, quả vừa' },
+              { id: 'control', name: 'Giống đối chứng', y: 8, q: 8, note: 'Cây khỏe, quả to đều (mức chuẩn)' },
+              { id: 'v2', name: `Giống vụ ${season - 1}`, y: 9, q: 9, note: 'Cây rất khỏe, sai quả đồng đều, vượt trội giống đối chứng' }
+            ],
+            completed: true,
+            requiresStudentDecision: true,
+            decisionType: 'mass',
+            targetRowId: 'v2',
+            correctChoice: 'achieved',
+            message: 'Chúc mừng! Em đã hoàn thành quy trình chọn lọc hỗn hợp nhiều lần.'
+          };
+        }
+
+        // Chọn lọc cá thể
+        if (season === 2) {
+          return {
+            title: 'KẾT QUẢ SO SÁNH VỤ 2 (CHỌN LỌC CÁ THỂ)',
+            rows: [
+              { id: 'starter', name: 'Giống khởi đầu', y: 7.5, q: 7.5, note: 'Cây trung bình, quả vừa' },
+              { id: 'control', name: 'Giống đối chứng', y: 8, q: 8, note: 'Cây khỏe, quả to đều (mức chuẩn)' },
+              { id: 'line1', name: 'Dòng 1', y: 7, q: 7.2, note: 'Quả khá ngon, năng suất thấp hơn giống khởi đầu' },
+              { id: 'line2', name: 'Dòng 2', y: 7.2, q: 7, note: 'Khá sai quả, vẫn thấp hơn giống khởi đầu' },
+              { id: 'line3', name: 'Dòng 3', y: 6.5, q: 7, note: 'Sinh trưởng khá, năng suất thấp hơn giống khởi đầu' }
+            ],
+            completed: false,
+            nextAction: 'ind_select_for_next',
+            requiresStudentDecision: true,
+            decisionType: 'individual',
+            correctChoice: 'continue',
+            message: 'Hãy tiếp tục theo dõi và chọn cây tốt nhất trong từng dòng để thực hiện chọn lọc ở vụ 3.'
+          };
+        }
+
+        return {
+          title: `KẾT QUẢ SO SÁNH VỤ ${season} (CHỌN LỌC CÁ THỂ)`,
+          rows: [
+            { id: 'starter', name: 'Giống khởi đầu', y: 7.5, q: 7.5, note: 'Cây trung bình, quả vừa' },
+            { id: 'control', name: 'Giống đối chứng', y: 8, q: 8, note: 'Cây khỏe, quả to đều' },
+            { id: 'line1', name: 'Dòng 1', y: 8, q: 8, note: 'Đạt ngang mức giống đối chứng' },
+            { id: 'line2', name: 'Dòng 2', y: 9.5, q: 9, note: 'Xuất sắc! Rất sai quả, quả to ngọt vượt chuẩn' },
+            { id: 'line3', name: 'Dòng 3', y: 7.5, q: 8, note: 'Chất lượng tốt, năng suất ngang giống khởi đầu' }
+          ],
+          completed: true,
+          allowContinueExtra: false,
+          requiresStudentDecision: true,
+          decisionType: 'individual',
+          correctChoice: 'line2',
+          message: 'Chúc mừng! Dòng 2 đã đạt và vượt trội về cả năng suất (9,5/10) lẫn chất lượng (9/10). Em đã hoàn thành quá trình chọn lọc cá thể!'
+        };
+      }
+
+      /**
+       * Tạo danh sách các luống thí nghiệm cho Vụ 2, Vụ 3
+       */
+      function buildSeasonBeds(method, season) {
+        const comp = getComparisonData(method, season);
+        const byId = (id) => comp.rows.find(r => r.id === id);
+
+        if (method === 'individual') {
+          return [
+            { bedIndex: 0, label: 'Luống 1: Dòng 1 (Túi 1 – Hạt Cây 1)', expectedSeed: 'bag_1', sowedSeed: null, stage: 0, lineId: 1, bestPlantIdx: 2, score: byId('line1') },
+            { bedIndex: 1, label: 'Luống 2: Dòng 2 (Túi 2 – Hạt Cây 2)', expectedSeed: 'bag_2', sowedSeed: null, stage: 0, lineId: 2, bestPlantIdx: 3, score: byId('line2') },
+            { bedIndex: 2, label: 'Luống 3: Dòng 3 (Túi 3 – Hạt Cây 3)', expectedSeed: 'bag_3', sowedSeed: null, stage: 0, lineId: 3, bestPlantIdx: 1, score: byId('line3') },
+            { bedIndex: 3, label: 'Luống 4: Giống khởi đầu', expectedSeed: 'seed_starter', sowedSeed: null, stage: 0, lineId: 0, bestPlantIdx: -1, score: byId('starter') },
+            { bedIndex: 4, label: 'Luống 5: Giống đối chứng', expectedSeed: 'seed_control', sowedSeed: null, stage: 0, lineId: 0, bestPlantIdx: -1, score: byId('control') }
+          ];
+        }
+
+        const prevKey = season === 2 ? 'seed_v1' : 'seed_v2';
+        const prevRowId = season === 2 ? 'v1' : 'v2';
+        return [
+          { bedIndex: 0, label: `Luống 1: Hạt giống vụ ${season - 1}`, expectedSeed: prevKey, sowedSeed: null, stage: 0, lineId: 0, bestPlantIdx: -1, score: byId(prevRowId) },
+          { bedIndex: 1, label: 'Luống 2: Giống khởi đầu', expectedSeed: 'seed_starter', sowedSeed: null, stage: 0, lineId: 0, bestPlantIdx: -1, score: byId('starter') },
+          { bedIndex: 2, label: 'Luống 3: Giống đối chứng', expectedSeed: 'seed_control', sowedSeed: null, stage: 0, lineId: 0, bestPlantIdx: -1, score: byId('control') }
+        ];
+      }
+
+      function createInitialState(method) {
+        return {
+          method,
+          season: 1,
+          phase: 'sow',
+          s1Stage: 0,
+          s1Plants: getSeason1Plants(method),
+          selectedPlants: [],
+          storedSeeds: [],
+          beds: [],
+          score: 100,
+          mistakes: 0,
+          feedback: 'Chào em! Hãy nhấn nút <b>Gieo hạt</b> trên thanh công cụ bên dưới để gieo 20 hạt giống khởi đầu nhé!',
+          feedbackType: 'info',
+          experimentCompleted: false
+        };
+      }
+
+      /* =====================================================================
+         QUẢN LÝ ĐIỂM SỐ (100đ, SAI -5đ) & KẾT QUẢ 3 THÍ NGHIỆM
+         ===================================================================== */
+      function loadAllScores() {
+        try {
+          const raw = localStorage.getItem(SCORES_STORAGE_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function saveExperimentScore(method, score, mistakes) {
+        try {
+          const all = loadAllScores();
+          all[method] = { score, mistakes, completedAt: Date.now() };
+          localStorage.setItem(SCORES_STORAGE_KEY, JSON.stringify(all));
+          return all;
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function clearAllScores() {
+        try {
+          localStorage.removeItem(SCORES_STORAGE_KEY);
+        } catch (e) {}
+      }
+
+      function getRankLabel(score) {
+        if (score >= 95) return 'Xuất sắc 🌟';
+        if (score >= 85) return 'Giỏi 🏅';
+        if (score >= 70) return 'Khá 👍';
+        return 'Cần cố gắng 💪';
+      }
+
+      function updateScoreHUD() {
+        const el = document.getElementById('hud-score');
+        if (!el || !state) return;
+        const sc = typeof state.score === 'number' ? state.score : 100;
+        el.textContent = `${sc}đ`;
+        el.className = 'text-sm sm:text-base font-black leading-tight ' +
+          (sc >= 80 ? 'text-emerald-700' : (sc >= 50 ? 'text-amber-600' : 'text-rose-600'));
+      }
+
+      function deductScore() {
+        if (!state) return;
+        if (typeof state.score !== 'number') state.score = 100;
+        if (typeof state.mistakes !== 'number') state.mistakes = 0;
+        state.score = Math.max(0, state.score - 5);
+        state.mistakes += 1;
+        updateScoreHUD();
+        saveState();
+
+        // Hiệu ứng chữ -5đ nổi lên
+        const pop = document.getElementById('score-deduct-pop');
+        if (pop) {
+          pop.classList.add('hidden');
+          pop.classList.remove('score-minus-pop');
+          void pop.offsetWidth;
+          pop.classList.remove('hidden');
+          pop.classList.add('score-minus-pop');
+          setTimeout(() => {
+            pop.classList.add('hidden');
+            pop.classList.remove('score-minus-pop');
+          }, 920);
+        }
+      }
+
+      function renderStartScreenScores() {
+        const all = loadAllScores();
+        const doneCount = ALL_METHODS.filter(m => Boolean(all[m])).length;
+
+        const bSingle = document.getElementById('badge-mass-single');
+        const bMulti = document.getElementById('badge-mass-multi');
+        const bInd = document.getElementById('badge-individual');
+        const bMassGroup = document.getElementById('badge-mass-group');
+
+        if (bSingle) bSingle.textContent = all.mass_single ? `✅ Đã xong: ${all.mass_single.score}/100đ` : '';
+        if (bMulti) bMulti.textContent = all.mass_multi ? `✅ Đã xong: ${all.mass_multi.score}/100đ` : '';
+        if (bInd) bInd.textContent = all.individual ? `✅ Đã xong: ${all.individual.score}/100đ` : '';
+        if (bMassGroup) {
+          const massDone = (all.mass_single ? 1 : 0) + (all.mass_multi ? 1 : 0);
+          bMassGroup.textContent = massDone > 0 ? `✅ Đã hoàn thành ${massDone}/2 hình thức` : '';
+        }
+
+        const box = document.getElementById('start-score-summary');
+        const txt = document.getElementById('start-score-text');
+        const btn = document.getElementById('btn-open-summary-start');
+        if (box && txt && btn) {
+          if (doneCount > 0) {
+            box.classList.remove('hidden');
+            txt.innerHTML = `📊 Tiến độ hoàn thành: <b>${doneCount}/3 thí nghiệm</b>` +
+              (doneCount === 3 ? ' — Em có thể xem bảng tổng kết kết quả!' : ' — Hoàn thành cả 3 thí nghiệm để xem bảng tổng kết.');
+            if (doneCount === 3) btn.classList.remove('hidden');
+            else btn.classList.add('hidden');
+          } else {
+            box.classList.add('hidden');
+          }
+        }
+      }
+
+      function openSummaryModal() {
+        const all = loadAllScores();
+        const tbody = document.getElementById('summary-table-body');
+        const overall = document.getElementById('summary-overall-box');
+        if (!tbody || !overall) return;
+
+        let totalScore = 0;
+        let totalMistakes = 0;
+        tbody.innerHTML = ALL_METHODS.map((m, idx) => {
+          const rec = all[m] || { score: 0, mistakes: 0 };
+          totalScore += rec.score;
+          totalMistakes += rec.mistakes;
+          return `
+            <tr class="${rec.score >= 90 ? 'bg-emerald-50/70' : ''}">
+              <td class="py-2.5 px-3 font-black">${idx + 1}. ${METHOD_NAMES[m]}</td>
+              <td class="py-2.5 px-3 text-center text-rose-700 font-black">${rec.mistakes} lần</td>
+              <td class="py-2.5 px-3 text-center text-emerald-700 font-black">${rec.score}/100đ</td>
+              <td class="py-2.5 px-3 text-center">${getRankLabel(rec.score)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        const avg = Math.round((totalScore / 3) * 10) / 10;
+        const avgStr = String(avg).replace('.', ',');
+        overall.innerHTML = `
+          <div>🎯 Tổng điểm 3 thí nghiệm: <span class="text-emerald-700 text-lg">${totalScore}/300đ</span> • Điểm trung bình: <span class="text-emerald-700 text-lg">${avgStr}/100đ</span></div>
+          <div class="text-xs sm:text-sm font-extrabold text-amber-900 mt-1">Tổng số lỗi thao tác: ${totalMistakes} lần • Đánh giá chung: <b>${getRankLabel(avg)}</b></div>
+        `;
+
+        document.getElementById('summary-modal').classList.remove('hidden');
+      }
+
+      function saveState() {
+        try {
+          if (state) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          return JSON.parse(raw);
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function clearSavedState() {
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (e) {}
+      }
+
+      function setFeedback(html, type = 'info') {
+        if (state) {
+          state.feedback = html;
+          state.feedbackType = type;
+        }
+        const bubble = document.getElementById('feedback-bubble');
+        if (!bubble) return;
+        bubble.innerHTML = html;
+        bubble.classList.remove('border-rose-500', 'bg-rose-50', 'border-emerald-600', 'bg-emerald-50');
+        if (type === 'error') {
+          bubble.classList.add('border-rose-500', 'bg-rose-50');
+        } else if (type === 'success') {
+          bubble.classList.add('border-emerald-600', 'bg-emerald-50');
+        }
+      }
+
+      /* =====================================================================
+         4. VẼ CÂY CÀ CHUA (ẢNH PNG THẬT KÈM SVG DỰ PHÒNG)
+         ===================================================================== */
+      function renderTomatoSVG(stage, traits, sizeClass = 'w-20 h-20 sm:w-24 sm:h-24') {
+        if (stage === 0) {
+          return `<svg viewBox="0 0 80 84" class="${sizeClass} opacity-40">
+            <ellipse cx="40" cy="72" rx="22" ry="6.5" fill="#321707"/>
+          </svg>`;
+        }
+
+        // Chọn đúng ảnh PNG thật theo giai đoạn (giai đoạn 6 phân biệt 3 mức: kém, tốt trung bình, tốt nhất)
+        let stageImgUrl = PLANT_STAGE_IMAGES[String(stage)];
+        if (stage === 6) {
+          const tier = traits.ripeTier || (traits.lush ? 'best' : 'poor');
+          if (tier === 'best') {
+            stageImgUrl = PLANT_STAGE_IMAGES['6_tot_nhat'] || PLANT_STAGE_IMAGES['6_tot'] || PLANT_STAGE_IMAGES['6_kem'];
+          } else if (tier === 'mid') {
+            stageImgUrl = PLANT_STAGE_IMAGES['6_tot'] || PLANT_STAGE_IMAGES['6_tot_nhat'] || PLANT_STAGE_IMAGES['6_kem'];
+          } else {
+            stageImgUrl = PLANT_STAGE_IMAGES['6_kem'] || PLANT_STAGE_IMAGES['6_tot'];
+          }
+        }
+
+        // Nếu đã tải được ảnh PNG thật cho giai đoạn này -> hiển thị ảnh thật
+        if (stageImgUrl) {
+          const scale = stage >= 3 ? (traits.heightScale || 1.0) : 0.92;
+          const clampedScale = Math.max(0.76, Math.min(1.18, scale));
+          // Tạo khác biệt trực quan về độ khỏe/tươi giữa cây tốt và cây kém ở Vụ 1
+          let filterStyle = 'drop-shadow(0 4px 4px rgba(28, 12, 3, 0.55))';
+          if (stage >= 3) {
+            if (traits.lush && scale >= 1.1) {
+              filterStyle += ' saturate(1.14) contrast(1.06) brightness(1.04)';
+            } else if (scale <= 0.72) {
+              filterStyle += ' saturate(0.82) brightness(0.94)';
+            }
+          }
+          const animClass = stage === 1 ? 'pop-in' : 'pop-in plant-sway';
+          const inlineStyle = `transform: scale(${clampedScale.toFixed(2)}); filter: ${filterStyle};`;
+          return `<div class="${sizeClass} flex items-end justify-center overflow-visible">
+            <img src="${stageImgUrl}" alt="Giai đoạn ${stage}"
+                 class="w-full h-full custom-plant-img ${animClass}" style="${inlineStyle}" />
+          </div>`;
+        }
+
+        if (stage === 1) {
+          return `<svg viewBox="0 0 80 84" class="${sizeClass} pop-in">
+            <ellipse cx="40" cy="72" rx="22" ry="7" fill="#522c12"/>
+            <ellipse cx="35" cy="68" rx="4.5" ry="3" fill="#fde68a" stroke="#92400e" stroke-width="1.2" transform="rotate(-18 35 68)"/>
+            <ellipse cx="45" cy="70" rx="4.5" ry="3" fill="#fef08a" stroke="#92400e" stroke-width="1.2" transform="rotate(20 45 70)"/>
+            <ellipse cx="40" cy="65" rx="4" ry="2.8" fill="#fcd34d" stroke="#92400e" stroke-width="1.2"/>
+          </svg>`;
+        }
+
+        if (stage === 2) {
+          return `<svg viewBox="0 0 80 84" class="${sizeClass} pop-in plant-sway">
+            <ellipse cx="40" cy="74" rx="18" ry="5.5" fill="#46240e"/>
+            <path d="M40,73 Q41,60 40,52" stroke="#4ade80" stroke-width="4" stroke-linecap="round" fill="none"/>
+            <path d="M40,55 C29,47 22,52 25,59 C28,64 38,60 40,55 Z" fill="#22c55e" stroke="#14532d" stroke-width="1.5"/>
+            <path d="M40,55 C51,47 58,52 55,59 C52,64 42,60 40,55 Z" fill="#4ade80" stroke="#14532d" stroke-width="1.5"/>
+          </svg>`;
+        }
+
+        const scale = traits.heightScale || 1.0;
+        const lush = traits.lush;
+        const stemTop = Math.max(12, Math.round(72 - 52 * scale));
+        const leaf1 = lush ? '#16a34a' : '#22c55e';
+        const leaf2 = lush ? '#15803d' : '#4ade80';
+
+        let extras = '';
+        if (stage === 4) {
+          const pts = [[28, stemTop + 15], [52, stemTop + 16], [40, stemTop + 8], [26, stemTop + 28], [54, stemTop + 28]];
+          const cnt = lush ? 5 : 3;
+          for (let i = 0; i < cnt; i++) {
+            const [fx, fy] = pts[i];
+            extras += `<g><circle cx="${fx}" cy="${fy}" r="4.3" fill="#fef08a" stroke="#ca8a04" stroke-width="1"/><circle cx="${fx}" cy="${fy}" r="1.7" fill="#f97316"/></g>`;
+          }
+        } else if (stage === 5 || stage === 6) {
+          const ripe = stage === 6;
+          const fill = ripe ? '#ef4444' : '#84cc16';
+          const stroke = ripe ? '#991b1b' : '#3f6212';
+          const shine = ripe ? '#fecaca' : '#d9f99d';
+          const r = traits.fruitRadius || 4.2;
+          const visualCount = Math.min(10, Math.max(2, Math.round(traits.fruitCount * 0.68)));
+          const coords = [
+            [29, stemTop + 18], [51, stemTop + 19], [40, stemTop + 28],
+            [24, stemTop + 34], [56, stemTop + 33], [35, stemTop + 11],
+            [47, stemTop + 11], [31, stemTop + 42], [49, stemTop + 41],
+            [40, stemTop + 19]
+          ];
+          for (let i = 0; i < visualCount; i++) {
+            const [cx, cy] = coords[i];
+            extras += `<g>
+              <circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+              <circle cx="${cx - r*0.32}" cy="${cy - r*0.32}" r="${r*0.3}" fill="${shine}" opacity="0.9"/>
+              <path d="M${cx-2},${cy-r} L${cx},${cy-r+2} L${cx+2},${cy-r}" stroke="#15803d" stroke-width="1.3" fill="none"/>
+            </g>`;
+          }
+        }
+
+        const stake = scale >= 1.0
+          ? `<line x1="43" y1="74" x2="43" y2="${stemTop - 2}" stroke="#a16207" stroke-width="2.4" stroke-linecap="round"/>`
+          : '';
+
+        return `<svg viewBox="0 0 80 84" class="${sizeClass} plant-sway">
+          <ellipse cx="40" cy="75" rx="22" ry="5.5" fill="#46240e"/>
+          ${stake}
+          <path d="M40,74 Q38,${(74 + stemTop)/2} 40,${stemTop + 6}" stroke="#15803d" stroke-width="${lush ? 4.4 : 3.3}" stroke-linecap="round" fill="none"/>
+          <ellipse cx="40" cy="${stemTop + 26}" rx="${20 * scale}" ry="${15 * scale}" fill="${leaf2}" stroke="#14532d" stroke-width="1.5"/>
+          <ellipse cx="29" cy="${stemTop + 21}" rx="${13 * scale}" ry="${11 * scale}" fill="${leaf1}" stroke="#14532d" stroke-width="1.4"/>
+          <ellipse cx="51" cy="${stemTop + 21}" rx="${13 * scale}" ry="${11 * scale}" fill="${leaf1}" stroke="#14532d" stroke-width="1.4"/>
+          <ellipse cx="40" cy="${stemTop + 13}" rx="${14 * scale}" ry="${10 * scale}" fill="${leaf1}" stroke="#14532d" stroke-width="1.4"/>
+          ${extras}
+        </svg>`;
+      }
+
+      function traitsFromSeason1Plant(p) {
+        if (p.type === 'best')     return { heightScale: 1.15, fruitCount: p.fruits, fruitRadius: 5.2, lush: true,  ripeTier: 'best' };
+        if (p.type === 'tall_few') return { heightScale: 1.02, fruitCount: p.fruits, fruitRadius: 4.8, lush: false, ripeTier: 'mid' };
+        if (p.type === 'avg')      return { heightScale: 0.88, fruitCount: p.fruits, fruitRadius: 3.9, lush: false, ripeTier: 'mid' };
+        return                            { heightScale: 0.68, fruitCount: p.fruits, fruitRadius: 3.1, lush: false, ripeTier: 'poor' };
+      }
+
+      function traitsFromBedScore(score, isBestInLine = false) {
+        const avg = (score.y + score.q) / 2;
+        if (isBestInLine) return { heightScale: 1.15, fruitCount: 15, fruitRadius: 5.3, lush: true,  ripeTier: 'best' };
+        if (avg >= 8.5)   return { heightScale: 1.12, fruitCount: 14, fruitRadius: 5.1, lush: true,  ripeTier: 'best' };
+        if (avg >= 7.5)   return { heightScale: 0.98, fruitCount: 10, fruitRadius: 4.5, lush: true,  ripeTier: 'mid' };
+        return                   { heightScale: 0.78, fruitCount: 6,  fruitRadius: 3.6, lush: false, ripeTier: 'poor' };
+      }
+
+      /**
+       * Thông số đồng nhất cho tất cả các cây trong cùng 1 luống/dòng ở vụ cuối
+       * (thể hiện đặc tính di truyền đã ổn định qua đời sau).
+       */
+      function getUniformPlantStats(score) {
+        const avg = (score.y + score.q) / 2;
+        const fmt = (n) => String(n).replace('.', ',');
+        let height = 82, fruitSize = 'Trung bình', fruits = 8, health = 'Khá (Đồng đều)';
+        if (avg >= 9.0) {
+          height = 118; fruitSize = 'Rất to, ngọt đều'; fruits = 16; health = 'Rất khỏe (Đồng đều)';
+        } else if (avg >= 8.2) {
+          height = 108; fruitSize = 'To, đồng đều'; fruits = 13; health = 'Rất khỏe (Đồng đều)';
+        } else if (avg >= 7.8) {
+          height = 100; fruitSize = 'To đều'; fruits = 11; health = 'Khỏe (Đồng đều)';
+        } else if (avg >= 7.2) {
+          height = 90; fruitSize = 'Khá to'; fruits = 9; health = 'Khá (Đồng đều)';
+        }
+        return {
+          height,
+          fruitSize,
+          fruits,
+          health,
+          scoreText: `NS: ${fmt(score.y)}/10 • CL: ${fmt(score.q)}/10 (Ổn định)`
+        };
+      }
+
+      /* =====================================================================
+         5. RENDER TOÀN BỘ GIAO DIỆN
+         ===================================================================== */
+      function renderAll() {
+        if (!state) return;
+
+        document.getElementById('hud-method').textContent = METHOD_NAMES[state.method];
+        document.getElementById('hud-season').textContent = `Vụ ${state.season}`;
+        updateScoreHUD();
+        setFeedback(state.feedback, state.feedbackType);
+
+        renderGrowthTracker();
+        renderRightPanel();
+
+        if (state.season === 1) {
+          renderSeason1Plot();
+        } else {
+          renderMultiBedPlot();
+        }
+
+        updateToolbar();
+        saveState();
+      }
+
+      /* -------------------- BẢNG QUÁ TRÌNH SINH TRƯỞNG BÊN TRÁI -------------------- */
+      function renderGrowthTracker() {
+        const container = document.getElementById('growth-tracker');
+        let currentStage = 0;
+        if (state.season === 1) {
+          currentStage = state.s1Stage;
+        } else {
+          currentStage = state.beds.length ? Math.max(...state.beds.map(b => b.stage)) : 0;
+        }
+
+        container.innerHTML = GROWTH_STEPS.map(step => {
+          const isDone = currentStage > step.stage;
+          const isCurrent = currentStage === step.stage;
+          const stepImgUrl = step.stage === 6
+            ? (PLANT_STAGE_IMAGES['6_tot_nhat'] || PLANT_STAGE_IMAGES['6_tot'] || PLANT_STAGE_IMAGES['6_kem'])
+            : PLANT_STAGE_IMAGES[String(step.stage)];
+          const iconHTML = stepImgUrl
+            ? `<img src="${stepImgUrl}" alt="${step.label}" class="growth-icon-img" />`
+            : `<span class="text-base leading-none">${step.icon}</span>`;
+
+          if (isCurrent) {
+            return `
+              <div class="flex items-center justify-between px-2 py-1.5 rounded-xl bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-300 border-2 border-amber-600 text-[#4d2609] shadow-sm">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-amber-700 text-[10px]">▶</span>
+                  ${iconHTML}
+                  <span>${step.label}</span>
+                </div>
+                <span class="w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center text-[10px] font-black">▶</span>
+              </div>
+            `;
+          } else if (isDone) {
+            return `
+              <div class="flex items-center justify-between px-2 py-1 rounded-xl bg-amber-50/70 text-[#4d2609]">
+                <div class="flex items-center gap-2">
+                  ${iconHTML}
+                  <span>${step.label}</span>
+                </div>
+                <span class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[11px] font-black shadow-sm">✓</span>
+              </div>
+            `;
+          } else {
+            return `
+              <div class="flex items-center justify-between px-2 py-1 rounded-xl opacity-55 text-amber-900">
+                <div class="flex items-center gap-2">
+                  ${iconHTML}
+                  <span>${step.label}</span>
+                </div>
+                <span class="w-5 h-5 rounded-full border-2 border-amber-400 inline-block"></span>
+              </div>
+            `;
+          }
+        }).join('');
+      }
+
+      /* -------------------- BẢNG BÊN PHẢI: CÁC CÂY ĐÃ CHỌN / KHO HẠT -------------------- */
+      function renderRightPanel() {
+        const titleEl = document.getElementById('right-panel-title');
+        const bodyEl = document.getElementById('right-panel-body');
+
+        // Khi đang ở chế độ chọn cây thu hoạch -> hiển thị giống thẻ "Các cây đã chọn" trong hình mẫu!
+        if (state.phase === 'harvesting') {
+          const targetCount = state.season === 1 ? (state.method === 'individual' ? 3 : 2) : 3;
+          titleEl.textContent = `Các cây đã chọn (${state.selectedPlants.length}/${targetCount})`;
+
+          let cardsHTML = '';
+          if (state.selectedPlants.length === 0) {
+            cardsHTML = `<div class="text-xs font-bold text-amber-800 text-center py-6 bg-amber-50/80 rounded-xl border border-dashed border-amber-400">
+              Nhấp trực tiếp vào các cây tốt nhất trên mảnh vườn để chọn!
+            </div>`;
+          } else if (state.season === 1) {
+            cardsHTML = `<div class="grid grid-cols-2 gap-2">
+              ${state.selectedPlants.map((pid, i) => {
+                const p = state.s1Plants.find(x => x.id === pid);
+                const label = state.method === 'individual' ? `Cây số ${i + 1} (C${pid})` : `Cây ${pid}`;
+                return `
+                  <div class="relative bg-amber-100/90 border-2 border-amber-500 rounded-xl p-1.5 flex flex-col items-center">
+                    <span class="absolute -top-2 -right-1 w-5 h-5 rounded-full bg-emerald-500 text-white text-[11px] font-black flex items-center justify-center border border-white">✓</span>
+                    ${renderTomatoSVG(6, traitsFromSeason1Plant(p), 'w-12 h-12')}
+                    <span class="text-[11px] font-black text-[#4d2609]">${label}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>`;
+          } else {
+            cardsHTML = `<div class="grid grid-cols-3 gap-1.5">
+              ${state.selectedPlants.map(sp => {
+                const bed = state.beds[sp.bedIndex];
+                const isBest = bed.bestPlantIdx === sp.plantIdx;
+                return `
+                  <div class="relative bg-amber-100/90 border-2 border-amber-500 rounded-xl p-1 flex flex-col items-center">
+                    <span class="absolute -top-2 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px] font-black flex items-center justify-center">✓</span>
+                    ${renderTomatoSVG(6, traitsFromBedScore(bed.score, isBest), 'w-11 h-11')}
+                    <span class="text-[10px] font-black text-[#4d2609]">D${bed.lineId}-C${sp.plantIdx + 1}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>`;
+          }
+
+          bodyEl.innerHTML = `
+            ${cardsHTML}
+            <div class="flex gap-2 pt-1">
+              <button id="btn-clear-sel-side" class="game-btn bg-amber-100 text-[#4d2609] font-extrabold text-xs px-2.5 py-2">
+                ↩️ Chọn lại
+              </button>
+              <button id="btn-confirm-harv-side" class="game-btn flex-1 bg-gradient-to-b from-emerald-500 to-emerald-600 text-white font-black text-xs py-2 px-2">
+                ✅ Xác nhận thu hoạch
+              </button>
+            </div>
+          `;
+
+          document.getElementById('btn-clear-sel-side').addEventListener('click', () => {
+            SoundFX.play('click');
+            state.selectedPlants = [];
+            setFeedback('Đã bỏ chọn các cây. Em hãy quan sát kỹ và chọn lại những cây tốt nhất!', 'info');
+            renderAll();
+          });
+          document.getElementById('btn-confirm-harv-side').addEventListener('click', confirmHarvest);
+          return;
+        }
+
+        // Mặc định: Hiển thị Theo dõi vườn & Kho hạt giống đã bảo quản
+        titleEl.textContent = 'Theo dõi & Kho hạt giống';
+
+        let statsHTML = '';
+        if (state.season === 1) {
+          const total = state.s1Stage > 0 ? 20 : 0;
+          const need = state.method === 'individual' ? 3 : 2;
+          statsHTML = `
+            <div class="grid grid-cols-2 gap-2 text-xs font-extrabold">
+              <div class="bg-amber-50 border border-amber-300 rounded-xl p-2 text-center">
+                <div class="text-[11px] text-amber-800">Số cây</div>
+                <div class="text-base font-black text-[#4d2609]">${total} cây</div>
+              </div>
+              <div class="bg-amber-50 border border-amber-300 rounded-xl p-2 text-center">
+                <div class="text-[11px] text-amber-800">Cần chọn</div>
+                <div class="text-base font-black text-emerald-700">${need} cây</div>
+              </div>
+            </div>
+          `;
+        } else {
+          const sowed = state.beds.filter(b => b.sowedSeed).length;
+          const lines = state.method === 'individual' ? 3 : 1;
+          statsHTML = `
+            <div class="grid grid-cols-2 gap-2 text-xs font-extrabold">
+              <div class="bg-amber-50 border border-amber-300 rounded-xl p-2 text-center">
+                <div class="text-[11px] text-amber-800">Luống đã gieo</div>
+                <div class="text-base font-black text-emerald-700">${sowed}/${state.beds.length}</div>
+              </div>
+              <div class="bg-amber-50 border border-amber-300 rounded-xl p-2 text-center">
+                <div class="text-[11px] text-amber-800">${state.method === 'individual' ? 'Số dòng' : 'Nhóm lọc'}</div>
+                <div class="text-base font-black text-[#4d2609]">${lines} ${state.method === 'individual' ? 'dòng' : 'lô'}</div>
+              </div>
+            </div>
+          `;
+        }
+
+        const bagsHTML = state.storedSeeds.length
+          ? `<div class="space-y-1.5">
+              ${state.storedSeeds.map(b => `
+                <div class="flex items-center gap-2 bg-amber-100/90 border-2 border-amber-500 rounded-xl px-2.5 py-1.5 text-xs font-black text-[#4d2609]">
+                  <span class="text-base">${b.icon || '🛍️'}</span>
+                  <span class="leading-tight">${b.label}</span>
+                </div>
+              `).join('')}
+            </div>`
+          : `<div class="text-xs italic font-bold text-amber-700 text-center py-4 bg-amber-50/70 rounded-xl border border-amber-300/70">
+              Chưa có hạt giống bảo quản
+            </div>`;
+
+        bodyEl.innerHTML = `${statsHTML}<div class="text-[11px] uppercase font-black text-amber-800 mt-1">🎒 Kho hạt giống:</div>${bagsHTML}`;
+      }
+
+      /* -------------------- RENDER MẢNH VƯỜN VỤ 1 (LƯỚI 4x5 = 20 CÂY) -------------------- */
+      function renderSeason1Plot() {
+        const plot = document.getElementById('garden-plot');
+        const signMain = document.getElementById('garden-sign-main');
+        const signSub = document.getElementById('garden-sign-sub');
+
+        signMain.textContent = `Tổng số cây: ${state.s1Stage > 0 ? 20 : 0}`;
+        if (state.method === 'individual') {
+          signSub.textContent = 'Chọn lọc cá thể (Chọn 3 cây tốt nhất)';
+        } else {
+          signSub.textContent = '(10% = 2 cây tốt nhất)';
+        }
+
+        plot.innerHTML = `
+          <div class="grid grid-cols-5 gap-1.5 sm:gap-2">
+            ${state.s1Plants.map(p => {
+              const selIdx = state.selectedPlants.indexOf(p.id);
+              const isSelected = selIdx !== -1;
+              const canClick = state.phase === 'harvesting';
+              const badge = isSelected
+                ? (state.method === 'individual' ? `Cây số ${selIdx + 1}` : '✓ Chọn')
+                : '';
+              return `
+                <div class="soil-cell flex flex-col items-center justify-end pt-1 pb-1 ${canClick ? 'selectable' : ''} ${isSelected ? 'selected' : ''}"
+                     data-s1-plant="${p.id}">
+                  ${isSelected ? `<span class="absolute -top-2 right-0.5 z-20 bg-emerald-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full border border-white shadow">${badge}</span>` : ''}
+                  ${renderTomatoSVG(state.s1Stage, traitsFromSeason1Plant(p))}
+                  <span class="px-1.5 py-0.2 rounded-full bg-[#3f1f0a]/80 text-amber-100 text-[10px] font-extrabold leading-tight">
+                    Cây ${p.id}
+                  </span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        plot.querySelectorAll('[data-s1-plant]').forEach(el => {
+          const id = Number(el.getAttribute('data-s1-plant'));
+          const plant = state.s1Plants.find(x => x.id === id);
+
+          el.addEventListener('click', () => {
+            if (state.phase === 'harvesting') toggleSelectSeason1Plant(id);
+          });
+          el.addEventListener('mouseenter', (e) => {
+            if (state.s1Stage >= 3) showPlantTooltip(e, `Cây ${plant.id}`, plant, state.s1Stage);
+          });
+          el.addEventListener('mousemove', moveTooltip);
+          el.addEventListener('mouseleave', hideTooltip);
+        });
+      }
+
+      /* -------------------- RENDER MẢNH VƯỜN VỤ 2, VỤ 3 (3 HOẶC 5 LUỐNG) -------------------- */
+      function renderMultiBedPlot() {
+        const plot = document.getElementById('garden-plot');
+        const signMain = document.getElementById('garden-sign-main');
+        const signSub = document.getElementById('garden-sign-sub');
+
+        const sowed = state.beds.filter(b => b.sowedSeed).length;
+        const ripe = state.beds.filter(b => b.stage === 6).length;
+        // Vụ cuối (kết quả đã ổn định di truyền): tất cả các cây trong cùng dòng/luống đều giống hệt nhau
+        const isUniformSeason = getComparisonData(state.method, state.season).completed;
+
+        signMain.textContent = `Vụ ${state.season}: ${state.beds.length} luống thí nghiệm`;
+        if (state.phase === 'sow_beds') signSub.textContent = `Đã gieo ${sowed}/${state.beds.length} luống – Nhấp vào từng luống`;
+        else if (state.phase === 'care_beds') signSub.textContent = `Đã chín ${ripe}/${state.beds.length} luống – Nhấn nút "Chăm sóc" để chăm sóc cả vườn`;
+        else if (state.phase === 'harvesting') signSub.textContent = `Chọn 1 cây tốt nhất trong mỗi dòng (${state.selectedPlants.length}/3)`;
+        else signSub.textContent = isUniformSeason
+          ? 'Các dòng đã ổn định di truyền (cây đồng đều) – Nhấn "So sánh kết quả"'
+          : 'Các luống đã chín – Nhấn "So sánh kết quả"';
+
+        plot.innerHTML = `<div class="space-y-2">${state.beds.map(bed => {
+          const canClickBed = (state.phase === 'sow_beds' && !bed.sowedSeed);
+
+          const statusBadge = !bed.sowedSeed
+            ? '<span class="bg-amber-200 text-[#4d2609] px-2 py-0.5 rounded-full text-[10px] font-black">Chưa gieo</span>'
+            : (bed.stage < 6
+              ? `<span class="bg-sky-200 text-sky-950 px-2 py-0.5 rounded-full text-[10px] font-black">${GROWTH_STEPS[bed.stage - 1].label}</span>`
+              : (isUniformSeason
+                ? '<span class="bg-emerald-200 text-emerald-950 px-2 py-0.5 rounded-full text-[10px] font-black">🍅 Chín đồng đều</span>'
+                : '<span class="bg-emerald-200 text-emerald-950 px-2 py-0.5 rounded-full text-[10px] font-black">🍅 Quả chín</span>'));
+
+          let plantsHTML = '';
+          for (let i = 0; i < 5; i++) {
+            const isBestInLine = (!isUniformSeason && state.method === 'individual' && bed.lineId > 0 && bed.bestPlantIdx === i);
+            const canPickPlant = (state.phase === 'harvesting' && state.method === 'individual' && bed.lineId > 0);
+            const isPicked = state.selectedPlants.some(sp => sp.bedIndex === bed.bedIndex && sp.plantIdx === i);
+            const traits = traitsFromBedScore(bed.score, isBestInLine);
+            const adj = { ...traits };
+            // Chỉ tạo sự phân hóa giữa các cây ở vụ chưa ổn định (Vụ 2 chọn lọc cá thể)
+            if (!isUniformSeason && state.method === 'individual' && bed.lineId > 0 && !isBestInLine) {
+              const offs = [-0.14, -0.08, -0.16, -0.1, -0.12];
+              adj.heightScale = Math.max(0.68, traits.heightScale + offs[i]);
+              adj.fruitCount = Math.max(4, traits.fruitCount - 3 - (i % 2));
+              adj.fruitRadius = Math.max(3.3, traits.fruitRadius - 0.7);
+              adj.lush = false;
+              adj.ripeTier = (i % 2 === 0) ? 'mid' : 'poor';
+            }
+            plantsHTML += `
+              <div class="soil-cell flex flex-col items-center py-0.5 ${canPickPlant ? 'selectable' : ''} ${isPicked ? 'selected' : ''}"
+                   data-bed-plant="${bed.bedIndex}-${i}">
+                ${isPicked ? `<span class="absolute -top-2 right-0 z-20 bg-emerald-500 text-white text-[9px] font-black px-1.5 rounded-full border border-white">✓ D${bed.lineId}</span>` : ''}
+                ${renderTomatoSVG(bed.stage, adj, state.beds.length === 5 ? 'w-14 h-14 sm:w-16 sm:h-16' : 'w-16 h-16 sm:w-20 sm:h-20')}
+              </div>
+            `;
+          }
+
+          return `
+            <div class="bed-row px-2.5 py-1.5 ${canClickBed ? 'bed-clickable' : ''}" data-bed-idx="${bed.bedIndex}">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="bg-[#4e2a11] text-amber-100 px-2.5 py-0.5 rounded-lg text-[11px] sm:text-xs font-black border border-amber-500/70">
+                  🪵 ${bed.label}
+                </span>
+                <div class="flex items-center gap-1.5">
+                  ${statusBadge}
+                  ${canClickBed && state.phase === 'sow_beds' ? '<span class="text-[11px] font-black text-yellow-200 animate-pulse">👆 Gieo hạt</span>' : ''}
+                </div>
+              </div>
+              <div class="grid grid-cols-5 gap-1">${plantsHTML}</div>
+            </div>
+          `;
+        }).join('')}</div>`;
+
+        plot.querySelectorAll('[data-bed-idx]').forEach(el => {
+          const idx = Number(el.getAttribute('data-bed-idx'));
+          el.addEventListener('click', () => {
+            if (isAnimating) return;
+            if (state.phase === 'sow_beds') openSeedPickerForBed(idx);
+          });
+        });
+
+        plot.querySelectorAll('[data-bed-plant]').forEach(el => {
+          const [bIdx, pIdx] = el.getAttribute('data-bed-plant').split('-').map(Number);
+          const bed = state.beds[bIdx];
+          if (!bed) return;
+
+          el.addEventListener('click', (e) => {
+            if (state.phase === 'harvesting' && state.method === 'individual' && bed.lineId > 0) {
+              e.stopPropagation();
+              toggleSelectLinePlant(bIdx, pIdx);
+            }
+          });
+          el.addEventListener('mouseenter', (e) => {
+            if (bed.stage !== 6) return;
+            if (isUniformSeason) {
+              // Vụ cuối: tất cả các cây trong cùng luống/dòng đều cho kết quả hoàn toàn giống nhau
+              const uniformStats = getUniformPlantStats(bed.score);
+              const title = bed.lineId > 0
+                ? `Dòng ${bed.lineId} – Cây ${pIdx + 1}`
+                : `${bed.score.name} – Cây ${pIdx + 1}`;
+              showPlantTooltip(e, title, uniformStats, 6);
+            } else if (state.method === 'individual' && bed.lineId > 0) {
+              const isBest = bed.bestPlantIdx === pIdx;
+              const mock = isBest
+                ? { height: 114, fruitSize: 'Rất to', fruits: 15, health: 'Rất khỏe' }
+                : { height: 76 + (pIdx * 3), fruitSize: 'Trung bình', fruits: 6 + (pIdx % 3), health: 'Khá' };
+              showPlantTooltip(e, `Dòng ${bed.lineId} – Cây ${pIdx + 1}`, mock, 6);
+            }
+          });
+          el.addEventListener('mousemove', moveTooltip);
+          el.addEventListener('mouseleave', hideTooltip);
+        });
+      }
+
+      /* -------------------- CẬP NHẬT 5 NÚT CÔNG CỤ -------------------- */
+      function updateToolbar() {
+        const btns = {
+          sow: document.getElementById('tool-sow'),
+          care: document.getElementById('tool-care'),
+          harvest: document.getElementById('tool-harvest'),
+          clean: document.getElementById('tool-clean'),
+          compare: document.getElementById('tool-compare')
+        };
+
+        Object.values(btns).forEach(b => {
+          b.disabled = true;
+          b.classList.remove('tool-card-active');
+        });
+        if (isAnimating) return;
+
+        switch (state.phase) {
+          case 'sow':
+          case 'sow_beds':
+            btns.sow.disabled = false; btns.sow.classList.add('tool-card-active'); break;
+          case 'care':
+          case 'care_beds':
+            btns.care.disabled = false; btns.care.classList.add('tool-card-active'); break;
+          case 'harvest_ready':
+            btns.harvest.disabled = false; btns.harvest.classList.add('tool-card-active'); break;
+          case 'harvesting':
+            btns.harvest.disabled = false; btns.harvest.classList.add('tool-card-active'); break;
+          case 'store_seed':
+            break;
+          case 'clean':
+            btns.clean.disabled = false; btns.clean.classList.add('tool-card-active'); break;
+          case 'compare_ready':
+          case 'done':
+            btns.compare.disabled = false;
+            if (state.phase === 'compare_ready') btns.compare.classList.add('tool-card-active');
+            break;
+        }
+      }
+
+      /* =====================================================================
+         6. TOOLTIP QUAN SÁT CÂY
+         ===================================================================== */
+      const tooltipEl = document.getElementById('plant-tooltip');
+      function showPlantTooltip(e, title, plant, stage) {
+        let details = `<div>📏 Chiều cao: <b>${plant.height} cm</b></div>
+                       <div>💪 Sức khỏe: <b>${plant.health}</b></div>`;
+        if (stage >= 5) {
+          details += `<div>🍅 Số lượng quả: <b>${plant.fruits} quả</b></div>
+                      <div>🔍 Cỡ quả: <b>${plant.fruitSize}</b></div>`;
+        }
+        if (plant.scoreText) {
+          details += `<div class="text-emerald-300 font-black mt-1 pt-1 border-t border-yellow-600/40">⭐ ${plant.scoreText}</div>`;
+        }
+        tooltipEl.innerHTML = `<div class="font-black text-yellow-300 border-b border-yellow-600/50 pb-1 mb-1">${title}</div>${details}`;
+        tooltipEl.classList.remove('hidden');
+        moveTooltip(e);
+      }
+      function moveTooltip(e) {
+        let x = e.clientX + 14, y = e.clientY + 14;
+        if (x + 210 > window.innerWidth) x = e.clientX - 215;
+        if (y + 120 > window.innerHeight) y = e.clientY - 120;
+        tooltipEl.style.left = x + 'px'; tooltipEl.style.top = y + 'px';
+      }
+      function hideTooltip() { tooltipEl.classList.add('hidden'); }
+
+      /* =====================================================================
+         7. XỬ LÝ QUY TRÌNH THÍ NGHIỆM (CHỌN LỌC HỖN HỢP & CÁ THỂ)
+         ===================================================================== */
+      function handleSowClick() {
+        if (isAnimating) return;
+        SoundFX.play('click');
+        if (state.season === 1 && state.phase === 'sow') {
+          state.s1Stage = 1;
+          state.phase = 'care';
+          setFeedback('Đã gieo <b>20 hạt cà chua</b> giống khởi đầu! Hãy nhấn <b>Chăm sóc</b> để cây sinh trưởng qua các giai đoạn.', 'success');
+          renderAll();
+        } else if (state.season >= 2 && state.phase === 'sow_beds') {
+          setFeedback('Em hãy nhấp trực tiếp vào <b>từng luống đất</b> trên mảnh vườn để chọn đúng loại hạt và gieo nhé!', 'info');
+        }
+      }
+
+      function handleCareClick() {
+        if (isAnimating) return;
+        SoundFX.play('water');
+        if (state.season === 1 && state.phase === 'care') {
+          isAnimating = true;
+          updateToolbar();
+          setFeedback('Đang tưới nước chăm sóc toàn bộ vườn cà chua... Hãy theo dõi bảng <b>Quá trình sinh trưởng</b> bên trái!', 'info');
+          const nextStage = () => {
+            state.s1Stage++;
+            renderSeason1Plot();
+            renderGrowthTracker();
+            SoundFX.play('water');
+            if (state.s1Stage < 6) {
+              setTimeout(nextStage, 650);
+            } else {
+              isAnimating = false;
+              state.phase = 'harvest_ready';
+              SoundFX.play('success');
+              const need = state.method === 'individual' ? '3 cây tốt nhất' : '10% cây tốt (2 cây)';
+              setFeedback(`Vườn cà chua đã chín rộ! Di chuột vào từng cây để quan sát, sau đó nhấn <b>Thu hoạch</b> để chọn <b class="text-rose-600">${need}</b>!`, 'success');
+              renderAll();
+            }
+          };
+          setTimeout(nextStage, 420);
+        } else if (state.season >= 2 && state.phase === 'care_beds') {
+          isAnimating = true;
+          updateToolbar();
+          setFeedback(`Đang chăm sóc toàn bộ các luống Vụ ${state.season}... Các cây đang chuyển dần qua từng giai đoạn sinh trưởng!`, 'info');
+          const growAllBeds = () => {
+            let stillGrowing = false;
+            state.beds.forEach(bed => {
+              if (bed.sowedSeed && bed.stage < 6) {
+                bed.stage++;
+                if (bed.stage < 6) stillGrowing = true;
+              }
+            });
+            renderMultiBedPlot();
+            renderGrowthTracker();
+            SoundFX.play('water');
+            if (stillGrowing) {
+              setTimeout(growAllBeds, 600);
+            } else {
+              isAnimating = false;
+              state.phase = 'compare_ready';
+              SoundFX.play('success');
+              setFeedback(`Tất cả các luống Vụ ${state.season} đã chín! Hãy nhấn nút <b>So sánh kết quả</b> ở góc dưới phải.`, 'success');
+              renderAll();
+            }
+          };
+          setTimeout(growAllBeds, 420);
+        }
+      }
+
+      function careSingleBed(bedIdx) {
+        const bed = state.beds[bedIdx];
+        if (!bed || !bed.sowedSeed || bed.stage >= 6) return;
+        isAnimating = true;
+        updateToolbar();
+        SoundFX.play('water');
+        setFeedback(`Đang chăm sóc <b>${bed.label}</b>...`, 'info');
+        const growBed = () => {
+          bed.stage++;
+          renderMultiBedPlot();
+          renderGrowthTracker();
+          if (bed.stage < 6) {
+            setTimeout(growBed, 460);
+          } else {
+            isAnimating = false;
+            SoundFX.play('success');
+            if (state.beds.every(b => b.stage === 6)) {
+              state.phase = 'compare_ready';
+              setFeedback(`Tất cả các luống Vụ ${state.season} đã chín! Hãy nhấn nút <b>So sánh kết quả</b> ở góc dưới phải.`, 'success');
+            } else {
+              const remain = state.beds.filter(b => b.stage < 6).length;
+              setFeedback(`Đã chăm sóc xong <b>${bed.label}</b>! Còn ${remain} luống cần chăm sóc.`, 'info');
+            }
+            renderAll();
+          }
+        };
+        setTimeout(growBed, 340);
+      }
+
+      function handleHarvestClick() {
+        if (isAnimating) return;
+        SoundFX.play('click');
+        if (state.phase === 'harvest_ready') {
+          state.phase = 'harvesting';
+          state.selectedPlants = [];
+          if (state.season === 1) {
+            const msg = state.method === 'individual'
+              ? 'Hãy nhấp trực tiếp vào <b class="text-rose-600">3 cây tốt nhất</b> (cao khỏe, quả to, sai quả) trên vườn rồi nhấn <b>Xác nhận thu hoạch</b>!'
+              : 'Hãy chọn <b class="text-rose-600">10% cây tốt (2 cây)</b> bằng cách nhấp trực tiếp lên cây rồi nhấn <b>Xác nhận thu hoạch</b>!';
+            setFeedback(msg, 'info');
+          } else {
+            setFeedback('Hãy nhấp chọn <b class="text-rose-600">1 cây tốt nhất</b> trong mỗi dòng (Dòng 1, Dòng 2, Dòng 3) rồi nhấn <b>Xác nhận thu hoạch</b>!', 'info');
+          }
+          renderAll();
+        }
+      }
+
+      function toggleSelectSeason1Plant(plantId) {
+        SoundFX.play('click');
+        const idx = state.selectedPlants.indexOf(plantId);
+        if (idx !== -1) state.selectedPlants.splice(idx, 1);
+        else state.selectedPlants.push(plantId);
+        renderAll();
+      }
+
+      function toggleSelectLinePlant(bedIndex, plantIdx) {
+        SoundFX.play('click');
+        const existingIdx = state.selectedPlants.findIndex(sp => sp.bedIndex === bedIndex && sp.plantIdx === plantIdx);
+        if (existingIdx !== -1) {
+          state.selectedPlants.splice(existingIdx, 1);
+        } else {
+          state.selectedPlants = state.selectedPlants.filter(sp => sp.bedIndex !== bedIndex);
+          state.selectedPlants.push({ bedIndex, plantIdx });
+        }
+        renderAll();
+      }
+
+      function confirmHarvest() {
+        if (state.season === 1) {
+          const bestIds = state.s1Plants.filter(p => p.type === 'best').map(p => p.id);
+          const need = bestIds.length;
+          if (state.selectedPlants.length !== need) {
+            SoundFX.play('error');
+            deductScore();
+            setFeedback(`Số lượng chưa đúng (-5đ)! Em mới chọn <b>${state.selectedPlants.length}</b> cây, cần chọn đúng <b>${need} cây tốt nhất</b>. Hãy chọn lại nhé!`, 'error');
+            return;
+          }
+          const wrong = state.selectedPlants.filter(id => !bestIds.includes(id));
+          if (wrong.length > 0) {
+            SoundFX.play('error');
+            deductScore();
+            setFeedback(`<b>Cây ${wrong.join(', ')}</b> chưa phải cây tốt nhất trong vườn (-5đ). Hãy di chuột kiểm tra chiều cao & số quả để chọn lại!`, 'error');
+            return;
+          }
+          SoundFX.play('success');
+          state.phase = 'store_seed';
+          setFeedback('Tuyệt vời! Em đã chọn đúng những cây cà chua tốt nhất. Hãy lựa chọn cách bảo quản hạt giống!', 'success');
+          renderAll();
+          openStorageModal();
+        } else {
+          if (state.selectedPlants.length !== 3) {
+            SoundFX.play('error');
+            deductScore();
+            setFeedback(`Em mới chọn <b>${state.selectedPlants.length}/3</b> cây (-5đ). Cần chọn đúng 1 cây tốt nhất ở mỗi dòng!`, 'error');
+            return;
+          }
+          const isUniformSeason = getComparisonData(state.method, state.season).completed;
+          const wrongLines = [];
+          if (!isUniformSeason) {
+            state.selectedPlants.forEach(sp => {
+              const bed = state.beds[sp.bedIndex];
+              if (bed.bestPlantIdx !== sp.plantIdx) wrongLines.push(`Dòng ${bed.lineId}`);
+            });
+          }
+          if (wrongLines.length > 0) {
+            SoundFX.play('error');
+            deductScore();
+            setFeedback(`Cây em chọn ở <b>${wrongLines.join(', ')}</b> chưa phải cây tốt nhất trong dòng đó (-5đ). Hãy quan sát và chọn lại!`, 'error');
+            return;
+          }
+          SoundFX.play('success');
+          state.phase = 'store_seed';
+          setFeedback('Chính xác! Em đã thu hoạch được cây tốt nhất của cả 3 dòng. Hãy chọn cách bảo quản hạt giống!', 'success');
+          renderAll();
+          openStorageModal();
+        }
+      }
+
+      function openStorageModal() {
+        document.getElementById('storage-choice-view').classList.remove('hidden');
+        document.getElementById('storage-anim-view').classList.add('hidden');
+        document.getElementById('storage-error').classList.add('hidden');
+        document.getElementById('btn-storage-done').classList.add('hidden');
+        document.getElementById('storage-modal').classList.remove('hidden');
+      }
+
+      function handleStorageChoice(choice) {
+        const errBox = document.getElementById('storage-error');
+        const isIndividual = state.method === 'individual';
+
+        if (isIndividual && choice === 'mix') {
+          SoundFX.play('error');
+          deductScore();
+          errBox.innerHTML = '⚠️ <b>Chưa phù hợp (-5đ)!</b> Thao tác <b>Trộn chung hạt</b> sẽ làm mất thông tin về nguồn gốc hạt của từng cây trong phương pháp <b>Chọn lọc cá thể</b>. Em hãy chọn lại!';
+          errBox.classList.remove('hidden');
+          setFeedback('Trộn chung hạt làm mất thông tin nguồn gốc từng cây trong chọn lọc cá thể (-5đ). Hãy chọn lại!', 'error');
+          return;
+        }
+        if (!isIndividual && choice === 'separate') {
+          SoundFX.play('error');
+          deductScore();
+          errBox.innerHTML = '⚠️ <b>Hãy suy nghĩ lại (-5đ)!</b> Em đang thực hiện phương pháp <b>Chọn lọc hỗn hợp</b>. Bảo quản riêng hạt từng cây không đúng với quy trình này. Hãy chọn lại!';
+          errBox.classList.remove('hidden');
+          setFeedback('Bảo quản riêng không phù hợp với chọn lọc hỗn hợp (-5đ). Hãy chọn lại!', 'error');
+          return;
+        }
+
+        SoundFX.play('success');
+        document.getElementById('storage-choice-view').classList.add('hidden');
+        document.getElementById('storage-anim-view').classList.remove('hidden');
+
+        const stage = document.getElementById('storage-bags-stage');
+        const title = document.getElementById('storage-anim-title');
+
+        if (choice === 'separate') {
+          const suffix = state.season === 1 ? '' : ` (Vụ ${state.season})`;
+          title.textContent = 'Đang đóng gói hạt giống vào từng túi riêng biệt...';
+          state.storedSeeds = [
+            { id: 'bag_1', label: `Túi 1 – Hạt Cây 1${suffix}`, icon: '🛍️' },
+            { id: 'bag_2', label: `Túi 2 – Hạt Cây 2${suffix}`, icon: '🛍️' },
+            { id: 'bag_3', label: `Túi 3 – Hạt Cây 3${suffix}`, icon: '🛍️' }
+          ];
+          stage.innerHTML = state.storedSeeds.map((b, i) => `
+            <div class="relative flex flex-col items-center bg-amber-50 border-2 border-amber-600 rounded-2xl p-3 w-36 shadow">
+              <div class="flying-seed text-2xl absolute -top-2" style="animation-delay:${i * 0.18}s">🌾</div>
+              <div class="text-5xl mt-3 mb-1">🛍️</div>
+              <div class="text-xs font-black text-[#4d2609] text-center">${b.label}</div>
+            </div>
+          `).join('');
+        } else {
+          title.textContent = 'Đang trộn chung hạt các cây tốt vào lô hạt hỗn hợp...';
+          state.storedSeeds = [{ id: 'seed_v1', label: 'Hạt giống vụ 1 (Lô hỗn hợp)', icon: '🥣' }];
+          stage.innerHTML = `
+            <div class="relative flex flex-col items-center bg-orange-50 border-2 border-orange-600 rounded-2xl p-4 w-56 shadow">
+              <div class="flex gap-4 absolute -top-2">
+                <span class="flying-seed text-2xl">🌾</span>
+                <span class="flying-seed text-2xl" style="animation-delay:0.2s">🌾</span>
+              </div>
+              <div class="text-6xl mt-3 mb-1">🥣</div>
+              <div class="text-sm font-black text-orange-950 text-center">Hạt giống vụ 1 (Lô hỗn hợp)</div>
+            </div>
+          `;
+        }
+        setTimeout(() => document.getElementById('btn-storage-done').classList.remove('hidden'), 900);
+      }
+
+      function finishStorageStep() {
+        SoundFX.play('click');
+        document.getElementById('storage-modal').classList.add('hidden');
+        state.phase = 'clean';
+        setFeedback('Hạt giống đã được bảo quản an toàn! Hãy nhấn <b>Dọn dẹp, làm đất</b> để chuẩn bị luống cho vụ tiếp theo.', 'success');
+        renderAll();
+      }
+
+      function handleCleanClick() {
+        if (isAnimating || state.phase !== 'clean') return;
+        SoundFX.play('water');
+        isAnimating = true;
+        updateToolbar();
+        setFeedback('Đang dọn dẹp cây cũ và làm đất tơi xốp cho vụ mới...', 'info');
+        setTimeout(() => {
+          isAnimating = false;
+          state.season += 1;
+          state.selectedPlants = [];
+          state.beds = buildSeasonBeds(state.method, state.season);
+          state.phase = 'sow_beds';
+          SoundFX.play('success');
+          setFeedback(`Đã chuẩn bị đất cho <b>Vụ ${state.season}</b>! Hãy nhấp vào từng luống để chọn đúng loại hạt và gieo hạt.`, 'success');
+          renderAll();
+        }, 680);
+      }
+
+      function openSeedPickerForBed(bedIdx) {
+        const bed = state.beds[bedIdx];
+        if (!bed || bed.sowedSeed) return;
+        SoundFX.play('click');
+
+        document.getElementById('seed-picker-bed-name').textContent = bed.label;
+        document.getElementById('seed-picker-error').classList.add('hidden');
+
+        let options = [];
+        if (state.method === 'individual') {
+          options = [
+            { id: 'bag_1', label: '🛍️ Túi 1 – Hạt Cây 1 (Dòng 1)' },
+            { id: 'bag_2', label: '🛍️ Túi 2 – Hạt Cây 2 (Dòng 2)' },
+            { id: 'bag_3', label: '🛍️ Túi 3 – Hạt Cây 3 (Dòng 3)' },
+            { id: 'seed_starter', label: '🌱 Hạt giống khởi đầu' },
+            { id: 'seed_control', label: '🏆 Hạt giống đối chứng' }
+          ];
+        } else {
+          const prevKey = state.season === 2 ? 'seed_v1' : 'seed_v2';
+          const prevTitle = state.season === 2 ? '🥣 1. Hạt giống vụ 1 (Lô hỗn hợp)' : '🥣 1. Hạt giống vụ 2 (Lô hỗn hợp)';
+          options = [
+            { id: prevKey, label: prevTitle },
+            { id: 'seed_starter', label: '🌱 2. Hạt giống khởi đầu' },
+            { id: 'seed_control', label: '🏆 3. Hạt giống đối chứng' }
+          ];
+        }
+
+        const container = document.getElementById('seed-picker-options');
+        container.innerHTML = options.map(opt => `
+          <button class="tool-card font-extrabold text-sm text-[#4d2609] w-full py-2.5 px-4 text-left flex items-center justify-between"
+                  data-pick-seed="${opt.id}">
+            <span>${opt.label}</span>
+            <span class="text-xs text-emerald-700 font-black">Chọn ➡️</span>
+          </button>
+        `).join('');
+
+        container.querySelectorAll('[data-pick-seed]').forEach(btn => {
+          btn.addEventListener('click', () => confirmSowBed(bedIdx, btn.getAttribute('data-pick-seed')));
+        });
+        document.getElementById('seed-picker-modal').classList.remove('hidden');
+      }
+
+      function confirmSowBed(bedIdx, seedId) {
+        const bed = state.beds[bedIdx];
+        const errEl = document.getElementById('seed-picker-error');
+        if (seedId !== bed.expectedSeed) {
+          SoundFX.play('error');
+          deductScore();
+          errEl.textContent = `⚠️ Loại hạt này không khớp với "${bed.label}" (-5đ). Em hãy chọn lại đúng loại hạt cho luống này!`;
+          errEl.classList.remove('hidden');
+          setFeedback(`Gieo sai loại hạt cho <b>${bed.label}</b> (-5đ). Hãy kiểm tra nhãn luống và chọn lại!`, 'error');
+          return;
+        }
+        SoundFX.play('success');
+        bed.sowedSeed = seedId;
+        bed.stage = 1;
+        document.getElementById('seed-picker-modal').classList.add('hidden');
+        if (state.beds.every(b => b.sowedSeed !== null)) {
+          state.phase = 'care_beds';
+          setFeedback(`Đã gieo xong cả ${state.beds.length} luống! Hãy nhấn nút <b>Chăm sóc</b> ở thanh công cụ để chăm sóc toàn bộ các luống.`, 'success');
+        } else {
+          const remain = state.beds.filter(b => !b.sowedSeed).length;
+          setFeedback(`Đã gieo hạt vào <b>${bed.label}</b>! Còn ${remain} luống chưa gieo.`, 'info');
+        }
+        renderAll();
+      }
+
+      function openCompareModal() {
+        SoundFX.play('success');
+        const data = getComparisonData(state.method, state.season);
+        const fmt = (n) => String(n).replace('.', ',');
+
+        document.getElementById('compare-title').textContent = data.title;
+        document.getElementById('compare-subtitle').textContent = `Phương pháp: ${METHOD_NAMES[state.method]} • Vụ ${state.season}`;
+
+        document.getElementById('compare-table-body').innerHTML = data.rows.map(r => `
+          <tr id="compare-row-${r.id}" class="${(!data.requiresStudentDecision && (r.y > 8 || r.q > 8)) ? 'bg-emerald-50' : ''}">
+            <td class="py-2.5 px-3 font-black">${r.name}</td>
+            <td class="py-2.5 px-3 text-center text-emerald-700 font-black">${fmt(r.y)}/10</td>
+            <td class="py-2.5 px-3 text-center text-amber-700 font-black">${fmt(r.q)}/10</td>
+            <td class="py-2.5 px-3 text-xs sm:text-sm">${r.note}</td>
+          </tr>
+        `).join('');
+
+        document.getElementById('compare-chart').innerHTML = data.rows.map(r => {
+          const yH = Math.round((r.y / 10) * 135);
+          const qH = Math.round((r.q / 10) * 135);
+          return `
+            <div class="flex items-end gap-1 sm:gap-1.5 h-full">
+              <div class="flex flex-col items-center justify-end h-full">
+                <span class="text-[11px] font-black text-emerald-800 mb-0.5">${fmt(r.y)}</span>
+                <div class="w-5 sm:w-8 rounded-t-lg bg-gradient-to-t from-emerald-600 to-emerald-400 border-2 border-emerald-800" style="height:${yH}px"></div>
+              </div>
+              <div class="flex flex-col items-center justify-end h-full">
+                <span class="text-[11px] font-black text-amber-800 mb-0.5">${fmt(r.q)}</span>
+                <div class="w-5 sm:w-8 rounded-t-lg bg-gradient-to-t from-amber-600 to-amber-400 border-2 border-amber-800" style="height:${qH}px"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('compare-chart-labels').innerHTML = data.rows.map(r => `<div class="flex-1 leading-tight">${r.name}</div>`).join('');
+
+        const concEl = document.getElementById('compare-conclusion');
+        const actEl = document.getElementById('compare-actions');
+
+        // Hàm hiển thị kết luận & nút hành động sau khi học sinh xác nhận đúng kết quả
+        function renderFinalConclusion() {
+          if (data.completed) {
+            state.phase = 'done';
+            state.experimentCompleted = true;
+            const curScore = typeof state.score === 'number' ? state.score : 100;
+            const curMistakes = typeof state.mistakes === 'number' ? state.mistakes : 0;
+            const allScores = saveExperimentScore(state.method, curScore, curMistakes);
+            const doneCount = ALL_METHODS.filter(m => Boolean(allScores[m])).length;
+            saveState();
+
+            concEl.className = 'rounded-2xl p-4 mb-4 border-2 border-emerald-600 bg-emerald-100 text-emerald-950 font-extrabold text-sm sm:text-base';
+            concEl.innerHTML = `
+              <div>🎉 ${data.message}</div>
+              <div class="mt-2 pt-2 border-t border-emerald-300 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2">
+                <span>⭐ Điểm thí nghiệm này: <b class="text-emerald-800">${curScore}/100đ</b> (Sai: ${curMistakes} lần)</span>
+                <span>📊 Tiến độ: <b>${doneCount}/3 thí nghiệm</b></span>
+              </div>
+            `;
+
+            if (doneCount === 3) {
+              actEl.innerHTML = `
+                <button id="btn-view-summary-now" class="game-btn bg-gradient-to-b from-amber-400 to-amber-500 text-[#4d2609] font-black px-6 py-2.5 text-sm">
+                  🏆 Xem bảng tổng kết 3 thí nghiệm
+                </button>
+                <button id="btn-restart-from-compare" class="game-btn bg-gradient-to-b from-emerald-500 to-emerald-600 text-white font-black px-6 py-2.5 text-sm">
+                  🔄 Về màn hình chọn thí nghiệm
+                </button>
+              `;
+              document.getElementById('btn-view-summary-now').addEventListener('click', () => {
+                SoundFX.play('success');
+                document.getElementById('compare-modal').classList.add('hidden');
+                openSummaryModal();
+              });
+              // Tự động mở bảng tổng kết sau khi hoàn thành cả 3 thí nghiệm
+              setTimeout(() => {
+                if (!document.getElementById('compare-modal').classList.contains('hidden')) {
+                  document.getElementById('compare-modal').classList.add('hidden');
+                  openSummaryModal();
+                }
+              }, 1100);
+            } else {
+              actEl.innerHTML = `
+                <button id="btn-restart-from-compare" class="game-btn bg-gradient-to-b from-emerald-500 to-emerald-600 text-white font-black px-6 py-2.5 text-sm">
+                  🧪 Chọn thí nghiệm tiếp theo (${doneCount}/3)
+                </button>
+              `;
+            }
+
+            document.getElementById('btn-restart-from-compare').addEventListener('click', () => {
+              document.getElementById('compare-modal').classList.add('hidden');
+              resetToStartScreen();
+            });
+          } else {
+            concEl.className = 'rounded-2xl p-4 mb-4 border-2 border-amber-600 bg-amber-100 text-[#4d2609] font-extrabold text-sm sm:text-base';
+            concEl.innerHTML = `📌 ${data.message}`;
+
+            if (data.nextAction === 'mass_multi_s3') {
+              actEl.innerHTML = `
+                <button id="btn-continue-s3" class="game-btn bg-gradient-to-b from-amber-500 to-amber-600 text-white font-black px-6 py-2.5 text-sm">
+                  ➡️ Tiếp tục vụ ${state.season + 1}
+                </button>
+              `;
+              document.getElementById('btn-continue-s3').addEventListener('click', () => {
+                SoundFX.play('click');
+                document.getElementById('compare-modal').classList.add('hidden');
+                state.storedSeeds = [{ id: 'seed_v2', label: 'Hạt giống vụ 2 (Lô hỗn hợp)', icon: '🥣' }];
+                state.phase = 'clean';
+                setFeedback('Em hãy nhấn <b>Dọn dẹp, làm đất</b> để chuẩn bị các luống gieo cho <b>Vụ 3</b>!', 'info');
+                renderAll();
+              });
+            } else if (data.nextAction === 'ind_select_for_next') {
+              actEl.innerHTML = `
+                <button id="btn-ind-next" class="game-btn bg-gradient-to-b from-emerald-500 to-emerald-600 text-white font-black px-6 py-2.5 text-sm">
+                  🌱 Chọn cây tốt trong từng dòng cho Vụ ${state.season + 1}
+                </button>
+              `;
+              document.getElementById('btn-ind-next').addEventListener('click', startIndividualNextSeasonSelection);
+            }
+          }
+          renderAll();
+        }
+
+        // Học sinh tự đánh giá và xác nhận kết quả chọn lọc
+        if (data.requiresStudentDecision && data.decisionType === 'mass') {
+          const targetRow = data.rows.find(r => r.id === data.targetRowId);
+          concEl.className = 'rounded-2xl p-4 mb-4 border-2 border-amber-600 bg-amber-50 text-[#4d2609] font-extrabold text-sm sm:text-base';
+          concEl.innerHTML = `
+            <div class="mb-3">
+              🔎 <b>Xác nhận kết quả chọn lọc:</b> Dựa vào bảng số liệu và biểu đồ so sánh <b>${targetRow.name}</b> với <b>Giống khởi đầu (7,5/10)</b> và <b>Giống đối chứng (8/10)</b>, em hãy đưa ra kết luận:
+            </div>
+            <div id="student-decision-error" class="hidden mb-3 bg-rose-100 border-2 border-rose-500 text-rose-900 rounded-xl p-2.5 text-xs sm:text-sm font-bold"></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button class="tool-card py-3 px-4 font-black text-sm text-emerald-900 flex items-center justify-center gap-2 text-center" data-confirm-mass="achieved">
+                ✅ Giống đã đạt mục tiêu chọn lọc – Quá trình chọn lọc kết thúc
+              </button>
+              <button class="tool-card py-3 px-4 font-black text-sm text-amber-900 flex items-center justify-center gap-2 text-center" data-confirm-mass="not_achieved">
+                🔄 Giống chưa đạt mục tiêu chọn lọc – Cần làm thêm vụ ${state.season + 1}
+              </button>
+            </div>
+          `;
+          actEl.innerHTML = '';
+
+          concEl.querySelectorAll('[data-confirm-mass]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const choice = btn.getAttribute('data-confirm-mass');
+              const errBox = document.getElementById('student-decision-error');
+
+              if (choice === data.correctChoice) {
+                SoundFX.play('success');
+                if (choice === 'achieved') {
+                  const winRow = document.getElementById(`compare-row-${data.targetRowId}`);
+                  if (winRow) winRow.classList.add('bg-emerald-100');
+                }
+                renderFinalConclusion();
+              } else {
+                SoundFX.play('error');
+                deductScore();
+                if (data.correctChoice === 'not_achieved') {
+                  errBox.innerHTML = `⚠️ <b>Chưa chính xác (-5đ)!</b> <b>${targetRow.name}</b> chỉ đạt năng suất <b>${fmt(targetRow.y)}/10</b> và chất lượng <b>${fmt(targetRow.q)}/10</b>, vẫn thấp hơn <b>Giống khởi đầu (7,5/10)</b> nên chưa đạt mục tiêu chọn lọc. Em hãy chọn lại nhé!`;
+                } else {
+                  errBox.innerHTML = `💡 <b>Hãy quan sát kỹ lại biểu đồ (-5đ)!</b> <b>${targetRow.name}</b> đã đạt năng suất <b>${fmt(targetRow.y)}/10</b> và chất lượng <b>${fmt(targetRow.q)}/10</b>, cao hơn cả <b>Giống khởi đầu (7,5/10)</b> và <b>Giống đối chứng (8/10)</b>. Em hãy xác nhận lại nhé!`;
+                }
+                errBox.classList.remove('hidden');
+              }
+            });
+          });
+        } else if (data.requiresStudentDecision && data.decisionType === 'individual') {
+          concEl.className = 'rounded-2xl p-4 mb-4 border-2 border-amber-600 bg-amber-50 text-[#4d2609] font-extrabold text-sm sm:text-base';
+          concEl.innerHTML = `
+            <div class="mb-3">
+              🔎 <b>Xác nhận kết quả chọn lọc:</b> Dựa vào bảng số liệu và biểu đồ so sánh với <b>Giống khởi đầu (7,5/10)</b> và <b>Giống đối chứng (8/10)</b>, em hãy chọn dòng đạt tiêu chuẩn để làm giống:
+            </div>
+            <div id="student-decision-error" class="hidden mb-3 bg-rose-100 border-2 border-rose-500 text-rose-900 rounded-xl p-2.5 text-xs sm:text-sm font-bold"></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button class="tool-card py-2.5 px-3 font-black text-sm text-[#4d2609] flex items-center justify-center gap-2" data-confirm-line="line1">
+                🌿 Chọn Dòng 1 làm giống
+              </button>
+              <button class="tool-card py-2.5 px-3 font-black text-sm text-[#4d2609] flex items-center justify-center gap-2" data-confirm-line="line2">
+                🌿 Chọn Dòng 2 làm giống
+              </button>
+              <button class="tool-card py-2.5 px-3 font-black text-sm text-[#4d2609] flex items-center justify-center gap-2" data-confirm-line="line3">
+                🌿 Chọn Dòng 3 làm giống
+              </button>
+              <button class="tool-card py-2.5 px-3 font-black text-sm text-amber-900 flex items-center justify-center gap-2" data-confirm-line="continue">
+                🔄 Chưa có dòng nào đạt chuẩn – Chọn lọc tiếp
+              </button>
+            </div>
+          `;
+          actEl.innerHTML = '';
+
+          concEl.querySelectorAll('[data-confirm-line]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const choice = btn.getAttribute('data-confirm-line');
+              const errBox = document.getElementById('student-decision-error');
+
+              if (choice === data.correctChoice) {
+                SoundFX.play('success');
+                if (choice !== 'continue') {
+                  const winRow = document.getElementById(`compare-row-${choice}`);
+                  if (winRow) winRow.classList.add('bg-emerald-100');
+                }
+                renderFinalConclusion();
+              } else {
+                SoundFX.play('error');
+                deductScore();
+                if (data.correctChoice === 'continue') {
+                  const picked = data.rows.find(r => r.id === choice);
+                  errBox.innerHTML = `⚠️ <b>Chưa đạt chuẩn (-5đ)!</b> <b>${picked.name}</b> chỉ đạt năng suất <b>${fmt(picked.y)}/10</b> và chất lượng <b>${fmt(picked.q)}/10</b>, vẫn thấp hơn <b>Giống khởi đầu (7,5/10)</b> nên chưa thể chọn làm giống. Em hãy xem lại bảng số liệu và xác nhận lại nhé!`;
+                } else if (choice === 'continue') {
+                  errBox.innerHTML = `💡 <b>Hãy quan sát kỹ lại biểu đồ (-5đ)!</b> Ở Vụ ${state.season} đã có một dòng có năng suất và chất lượng vượt trội rõ rệt so với <b>Giống khởi đầu (7,5/10)</b> và <b>Giống đối chứng (8/10)</b>. Em hãy chọn đúng dòng đó làm giống nhé!`;
+                } else {
+                  const picked = data.rows.find(r => r.id === choice);
+                  errBox.innerHTML = `⚠️ <b>Chưa phải dòng tốt nhất (-5đ)!</b> <b>${picked.name}</b> đạt năng suất <b>${fmt(picked.y)}/10</b> và chất lượng <b>${fmt(picked.q)}/10</b>. Vẫn còn một dòng có cả năng suất và chất lượng cao hơn hẳn. Em hãy kiểm tra lại và chọn lại nhé!`;
+                }
+                errBox.classList.remove('hidden');
+              }
+            });
+          });
+        } else {
+          renderFinalConclusion();
+        }
+
+        document.getElementById('compare-modal').classList.remove('hidden');
+      }
+
+      function startIndividualNextSeasonSelection() {
+        SoundFX.play('click');
+        document.getElementById('compare-modal').classList.add('hidden');
+        state.phase = 'harvest_ready';
+        state.selectedPlants = [];
+        setFeedback(`Hãy nhấn <b>Thu hoạch</b> rồi chọn 1 cây tốt nhất trong từng dòng (Dòng 1, Dòng 2, Dòng 3) cho Vụ ${state.season + 1}!`, 'info');
+        renderAll();
+      }
+
+      /* =====================================================================
+         8. MÀN HÌNH KHỞI ĐỘNG & GẮN SỰ KIỆN
+         ===================================================================== */
+      let chosenFinalMethod = null;
+
+      function resetToStartScreen() {
+        clearSavedState();
+        state = null;
+        chosenFinalMethod = null;
+        document.getElementById('farm-app').classList.add('hidden');
+        document.getElementById('start-screen').classList.remove('hidden');
+        document.getElementById('resume-banner').classList.add('hidden');
+        document.getElementById('mass-sub-options').classList.add('hidden');
+        document.getElementById('btn-start-exp').disabled = true;
+        document.querySelectorAll('.method-card, .sub-card').forEach(c => c.classList.remove('ring-4', 'ring-yellow-400'));
+        renderStartScreenScores();
+      }
+
+      function launchFarmWithState(loadedState) {
+        state = loadedState;
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('farm-app').classList.remove('hidden');
+        renderAll();
+        if (state.phase === 'store_seed') {
+          openStorageModal();
+        }
+      }
+
+      /**
+       * Tự động dò tìm ảnh nền bạn lưu khi đăng lên GitHub Pages
+       * Ưu tiên file "giao-dien.webp" bạn đã cung cấp, hỗ trợ thêm .jpg/.png.
+       * Nếu không tìm thấy (ví dụ khi xem nhanh ở Preview), hệ thống tự dùng nền SVG mặc định.
+       */
+      function loadCustomGitHubBackground() {
+        const candidates = [
+          './giao-dien.webp',
+          './giao-dien.jpg',
+          './giao-dien.png',
+          './giao diện.jpg',
+          './giao diện.png',
+          './giaodien.jpg',
+          './giaodien.png'
+        ];
+        const bgLayer = document.getElementById('custom-bg-layer');
+        const bgImg = document.getElementById('custom-bg-img');
+        const svgBg = document.getElementById('svg-scenery-bg');
+        const farmApp = document.getElementById('farm-app');
+        if (!bgLayer || !bgImg || !svgBg) return;
+
+        let idx = 0;
+        function tryNext() {
+          if (idx >= candidates.length) return;
+          const url = encodeURI(candidates[idx++]);
+          const tester = new Image();
+          tester.onload = () => {
+            bgImg.src = url;
+            bgLayer.classList.remove('hidden');
+            svgBg.classList.add('hidden');
+            if (farmApp) farmApp.classList.add('has-custom-bg');
+          };
+          tester.onerror = tryNext;
+          tester.src = url;
+        }
+        tryNext();
+      }
+
+      /**
+       * Tự động nạp các ảnh PNG giai đoạn phát triển cây cà chua (gồm cả quả tốt & quả kém) từ cùng thư mục GitHub.
+       * Hỗ trợ cả đuôi viết hoa (.PNG) và viết thường (.png).
+       */
+      function loadCustomPlantImages() {
+        Object.keys(PLANT_STAGE_CANDIDATES).forEach(stageKey => {
+          const urls = PLANT_STAGE_CANDIDATES[stageKey];
+          let idx = 0;
+          function tryNext() {
+            if (idx >= urls.length) return;
+            const url = urls[idx++];
+            const img = new Image();
+            img.onload = () => {
+              PLANT_STAGE_IMAGES[stageKey] = url;
+              if (state) renderAll();
+            };
+            img.onerror = tryNext;
+            img.src = url;
+          }
+          tryNext();
+        });
+      }
+
+      function initEvents() {
+        loadCustomGitHubBackground();
+        loadCustomPlantImages();
+        renderStartScreenScores();
+
+        const saved = loadState();
+        if (saved && saved.method) {
+          document.getElementById('resume-banner').classList.remove('hidden');
+          document.getElementById('resume-info').textContent = `${METHOD_NAMES[saved.method]} – Vụ ${saved.season}`;
+          document.getElementById('btn-resume').addEventListener('click', () => {
+            SoundFX.play('click');
+            launchFarmWithState(saved);
+          });
+        }
+
+        const btnMass = document.getElementById('choose-mass');
+        const btnInd = document.getElementById('choose-individual');
+        const subBox = document.getElementById('mass-sub-options');
+        const subSingle = document.getElementById('sub-mass-single');
+        const subMulti = document.getElementById('sub-mass-multi');
+        const btnStart = document.getElementById('btn-start-exp');
+
+        btnMass.addEventListener('click', () => {
+          SoundFX.play('click');
+          chosenFinalMethod = null;
+          btnMass.classList.add('ring-4', 'ring-yellow-400');
+          btnInd.classList.remove('ring-4', 'ring-yellow-400');
+          subSingle.classList.remove('ring-4', 'ring-yellow-400');
+          subMulti.classList.remove('ring-4', 'ring-yellow-400');
+          subBox.classList.remove('hidden');
+          btnStart.disabled = true;
+        });
+
+        btnInd.addEventListener('click', () => {
+          SoundFX.play('click');
+          chosenFinalMethod = 'individual';
+          btnInd.classList.add('ring-4', 'ring-yellow-400');
+          btnMass.classList.remove('ring-4', 'ring-yellow-400');
+          subBox.classList.add('hidden');
+          btnStart.disabled = false;
+        });
+
+        subSingle.addEventListener('click', () => {
+          SoundFX.play('click');
+          chosenFinalMethod = 'mass_single';
+          subSingle.classList.add('ring-4', 'ring-yellow-400');
+          subMulti.classList.remove('ring-4', 'ring-yellow-400');
+          btnStart.disabled = false;
+        });
+
+        subMulti.addEventListener('click', () => {
+          SoundFX.play('click');
+          chosenFinalMethod = 'mass_multi';
+          subMulti.classList.add('ring-4', 'ring-yellow-400');
+          subSingle.classList.remove('ring-4', 'ring-yellow-400');
+          btnStart.disabled = false;
+        });
+
+        btnStart.addEventListener('click', () => {
+          if (!chosenFinalMethod) return;
+          SoundFX.play('success');
+          launchFarmWithState(createInitialState(chosenFinalMethod));
+        });
+
+        document.getElementById('tool-sow').addEventListener('click', handleSowClick);
+        document.getElementById('tool-care').addEventListener('click', handleCareClick);
+        document.getElementById('tool-harvest').addEventListener('click', handleHarvestClick);
+        document.getElementById('tool-clean').addEventListener('click', handleCleanClick);
+        document.getElementById('tool-compare').addEventListener('click', () => {
+          if (state.phase === 'compare_ready' || state.phase === 'done') openCompareModal();
+        });
+
+        document.getElementById('modal-btn-mix').addEventListener('click', () => handleStorageChoice('mix'));
+        document.getElementById('modal-btn-separate').addEventListener('click', () => handleStorageChoice('separate'));
+        document.getElementById('btn-storage-done').addEventListener('click', finishStorageStep);
+        document.getElementById('btn-close-seed-picker').addEventListener('click', () => document.getElementById('seed-picker-modal').classList.add('hidden'));
+        document.getElementById('btn-close-compare').addEventListener('click', () => document.getElementById('compare-modal').classList.add('hidden'));
+
+        document.getElementById('btn-sound').addEventListener('click', (e) => {
+          SoundFX.enabled = !SoundFX.enabled;
+          e.currentTarget.textContent = SoundFX.enabled ? '🔊' : '🔇';
+        });
+        document.getElementById('btn-reset').addEventListener('click', () => {
+          SoundFX.play('click');
+          document.getElementById('reset-modal').classList.remove('hidden');
+        });
+        document.getElementById('btn-cancel-reset').addEventListener('click', () => document.getElementById('reset-modal').classList.add('hidden'));
+        document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+          SoundFX.play('click');
+          document.getElementById('reset-modal').classList.add('hidden');
+          resetToStartScreen();
+        });
+
+        document.getElementById('btn-open-summary-start').addEventListener('click', () => {
+          SoundFX.play('click');
+          openSummaryModal();
+        });
+        document.getElementById('btn-close-summary').addEventListener('click', () => {
+          SoundFX.play('click');
+          document.getElementById('summary-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-reset-all-scores').addEventListener('click', () => {
+          SoundFX.play('click');
+          clearAllScores();
+          document.getElementById('summary-modal').classList.add('hidden');
+          resetToStartScreen();
+        });
+      }
+
+      window.onload = initEvents;
+    })();
+  </script>
+</body>
+</html>
